@@ -1,0 +1,28 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+## Test results
+[Tt]est[Rr]esult*/
+*.trx
+
+## Rider / VS Code
+.idea/
+.vscode/
+
+## Docker / dati locali
+data/
+*.db
+*.db-shm
+*.db-wal
+
+## Node (estensione browser, fasi successive)
+node_modules/
+dist/
+
+## OS
+Thumbs.db
+.DS_Store

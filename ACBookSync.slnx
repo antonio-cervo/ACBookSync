@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/server/">
+    <Project Path="server/ACBookSync.Core/ACBookSync.Core.csproj" />
+    <Project Path="server/ACBookSync.Server.Tests/ACBookSync.Server.Tests.csproj" />
+    <Project Path="server/ACBookSync.Server/ACBookSync.Server.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,22 @@
+services:
+  acbooksync-server:
+    build:
+      context: ./server
+      dockerfile: ACBookSync.Server/Dockerfile
+    platform: linux/amd64
+    ports:
+      - "5580:8080"
+    volumes:
+      - ./data:/app/data
+    environment:
+      # Token admin creato solo alla primissima esecuzione (se non esiste già un device admin).
+      - ACBOOKSYNC_ADMIN_SEED_TOKEN=${ACBOOKSYNC_ADMIN_SEED_TOKEN}
+      - ConnectionStrings__Default=Data Source=/app/data/booksync.db
+      - ASPNETCORE_URLS=http://+:8080
+    restart: on-failure
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
