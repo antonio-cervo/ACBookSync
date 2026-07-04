@@ -161,7 +161,70 @@ esecuzione locale (`dotnet run`) sia — se disponibile Docker Desktop — trami
 - CORS configurabile via `Cors:AllowedOrigins` in `appsettings.json` (da popolare con gli id delle
   estensioni `chrome-extension://...` / `moz-extension://...` nella Fase 2).
 
+## Fase 2 — Estensione browser Chrome/Brave (Manifest V3)
+
+Codice in `extension/` (TypeScript + esbuild + vitest, `webextension-polyfill`). Stato: **implementata
+e testata a livello di logica pura (35 test vitest, typecheck pulito, build esbuild funzionante)**.
+La verifica end-to-end nel browser reale richiede passi manuali (vedi sotto) perché il caricamento di
+un'estensione "non pacchettizzata" passa dal selettore di cartelle nativo di Windows, che non è
+automatizzabile.
+
+### Build
+
+```bash
+cd extension
+npm install
+npm run build      # produce extension/dist/
+npm run typecheck  # tsc --noEmit
+npm test           # vitest run
+npm run watch       # build in watch mode durante lo sviluppo
+```
+
+### Caricamento in Chrome/Brave (modalità sviluppatore)
+
+1. `npm run build` in `extension/`.
+2. Apri `chrome://extensions` (o `brave://extensions`).
+3. Attiva "Modalità sviluppatore" (in alto a destra).
+4. Clicca "Carica estensione non pacchettizzata" e seleziona la cartella `extension/dist/`.
+5. Verifica che il service worker compaia come "attivo" senza errori (clicca su "service worker"
+   per aprirne la console).
+
+### Sequenza di test manuale
+
+Prerequisito: server Fase 1 in esecuzione con un device già creato (vedi sezione sopra). Esempio con
+token admin `phase2-admin-token-abcde` su `http://localhost:5299` e un device `chrome-dev-test` già
+generato con il suo token.
+
+1. **Opzioni — connessione**: apri la pagina opzioni dell'estensione (tasto destro sull'icona →
+   Opzioni, oppure `chrome://extensions` → dettagli → "Opzioni estensione"). Inserisci l'URL del
+   server e il token del device, premi "Testa connessione". Atteso: prompt nativo di permesso host
+   (accettalo), poi "Connesso". Prova un token sbagliato: atteso "Token non valido o revocato"
+   (distinto da "Server irraggiungibile").
+2. **First-sync**: se il profilo Chrome ha già dei preferiti, dovrebbe comparire il pannello
+   "Configurazione iniziale" con le 3 scelte. Scegli quella adatta al tuo scenario di test:
+   - *Carica locale sul server*: più sicura per un primo test, non tocca nulla in locale.
+   - *Unisci*: utile con un server che ha già qualche nodo (verifica dedup: nessun duplicato creato).
+   - *Sovrascrivi locale*: distruttiva, richiede la checkbox di conferma — usala solo su un profilo
+     di prova.
+3. **Sync locale → server**: crea un bookmark manualmente nel browser, attendi qualche secondo
+   (debounce), premi "Sync ora". Verifica via curl (`GET /api/sync/changes?since=<cursore>` con il
+   token del device) che sia arrivato un `Create`.
+4. **Sync server → locale**: crea un nodo via curl con un secondo device (come nella sequenza Fase 1),
+   premi "Sync ora" nel browser. Atteso: il bookmark compare nell'albero nativo, senza reinvii
+   spuri (controllabile nella console del service worker).
+5. **Prevenzione loop**: dopo il passo 4, controlla che non compaiano tentativi ripetuti di rinviare
+   al server la modifica appena ricevuta.
+6. **Riavvio service worker**: `chrome://extensions` → ricarica l'estensione mentre c'è una modifica
+   locale non ancora sincronizzata. Verifica che venga inviata al ciclo di sync successivo.
+7. **Alarm periodico**: imposta l'intervallo di polling a 1 minuto, fai una modifica esterna via curl,
+   attendi senza toccare il browser: entro ~1 minuto dovrebbe sincronizzarsi da sola.
+8. **Revoca permesso host**: rimuovi il permesso host concesso (da `chrome://extensions` → dettagli,
+   oppure disattivando e riattivando), premi "Sync ora": atteso un errore chiaro, nessun crash.
+
+Se qualche passo si comporta diversamente da quanto atteso, condividi l'errore (in particolare i log
+della console del service worker) per il debug.
+
 ## Prossimi passi
 
-Fase 2: estensione browser Chrome/Brave (Manifest V3) con sync completo, mapping delle radici
-native, prevenzione loop di eventi, first-sync con merge/dedup.
+Fase 3: adattamento Firefox (manifest + differenze bookmarks.root, già preparata dall'uso di
+`webextension-polyfill` fin dalla Fase 2). Fase 4: client WinForms per amministrazione.

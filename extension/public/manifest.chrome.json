@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "ACBookSync",
+  "version": "0.1.0",
+  "description": "Sincronizzazione bidirezionale dei preferiti tra browser, self-hosted.",
+  "background": {
+    "service_worker": "background.js"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "permissions": ["bookmarks", "storage", "alarms"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}
