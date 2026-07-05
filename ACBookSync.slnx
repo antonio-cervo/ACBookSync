@@ -4,4 +4,8 @@
     <Project Path="server/ACBookSync.Server.Tests/ACBookSync.Server.Tests.csproj" />
     <Project Path="server/ACBookSync.Server/ACBookSync.Server.csproj" />
   </Folder>
+  <Folder Name="/client/">
+    <Project Path="client/ACBookSync.Client.WinForms/ACBookSync.Client.WinForms.csproj" />
+    <Project Path="client/ACBookSync.Client.WinForms.Tests/ACBookSync.Client.WinForms.Tests.csproj" />
+  </Folder>
 </Solution>

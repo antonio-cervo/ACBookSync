@@ -28,6 +28,7 @@
     <button id="rememberBtn">Ricorda per questa sessione</button>
     <button id="forgetBtn">Dimentica</button>
     <p class="status" id="tokenStatus"></p>
+    <p style="font-size:0.85rem;color:#555;">Per rigenerare il token admin, usa il bottone "Rigenera token" sulla sua riga nella tabella qui sotto.</p>
   </section>
 
   <section>
@@ -157,6 +158,42 @@
     }
   }
 
+  // Rigenera il token di un device qualsiasi (non "recupera" quello vecchio, impossibile per
+  // costruzione: se ne salva solo l'hash). Se il device è l'admin, è lo stesso token con cui
+  // questa pagina si è autenticata: va aggiornato subito nel campo/sessione, altrimenti le
+  // chiamate successive fallirebbero con 401.
+  async function rotateDeviceToken(id, name, isAdminDevice) {
+    if (!confirm("Il token attuale di \"" + name + "\" smetterà di funzionare immediatamente. Continuare?")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/devices/${id}/rotate-token`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+
+      if (!response.ok) {
+        setStatus(listStatus, "Errore nella rigenerazione: " + response.status, "error");
+        return;
+      }
+
+      const data = await response.json();
+
+      if (isAdminDevice) {
+        tokenInput.value = data.token;
+        if (sessionStorage.getItem(STORAGE_KEY) !== null) {
+          sessionStorage.setItem(STORAGE_KEY, data.token);
+        }
+      }
+
+      alert("Nuovo token per \"" + name + "\" (salvalo ora, non sarà più recuperabile):\n" + data.token);
+      await loadDevices();
+    } catch {
+      setStatus(listStatus, "Impossibile raggiungere il server", "error");
+    }
+  }
+
   async function loadDevices() {
     setStatus(listStatus, "Caricamento...", "");
     devicesTable.style.display = "none";
@@ -192,11 +229,16 @@
         `;
 
         if (!device.isRevoked && !device.isAdmin) {
-          const btn = document.createElement("button");
-          btn.textContent = "Revoca";
-          btn.addEventListener("click", () => revokeDevice(device.id, device.name));
-          row.lastElementChild.appendChild(btn);
+          const revokeBtn = document.createElement("button");
+          revokeBtn.textContent = "Revoca";
+          revokeBtn.addEventListener("click", () => revokeDevice(device.id, device.name));
+          row.lastElementChild.appendChild(revokeBtn);
         }
+
+        const rotateBtn = document.createElement("button");
+        rotateBtn.textContent = "Rigenera token";
+        rotateBtn.addEventListener("click", () => rotateDeviceToken(device.id, device.name, device.isAdmin));
+        row.lastElementChild.appendChild(rotateBtn);
 
         devicesBody.appendChild(row);
       }

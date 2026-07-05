@@ -5,10 +5,10 @@ Sistema di sincronizzazione bidirezionale dei preferiti (bookmark) tra browser, 
 Monorepo composto da 3 componenti:
 
 - **server/** — ASP.NET Core (.NET 8), API minimal, EF Core + SQLite, deployabile via Docker.
-- **extension/** — WebExtension Chrome/Brave/Firefox (fasi successive).
-- **client/** — Client desktop WinForms per amministrazione (fasi successive).
+- **extension/** — WebExtension Chrome/Brave/Firefox.
+- **client/** — Client desktop WinForms per amministrazione completa (device, token, preferiti).
 
-Stato attuale: **Fase 1 completata** (server, modello dati, protocollo di sync, sicurezza, Docker, test unitari).
+Stato attuale: **Fasi 1-4 completate** (server, estensioni Chrome/Brave/Firefox, client WinForms).
 
 ## Struttura
 
@@ -16,8 +16,12 @@ Stato attuale: **Fase 1 completata** (server, modello dati, protocollo di sync, 
 ACBookSync.slnx
 server/
   ACBookSync.Core/            entità EF Core, DbContext, migrazioni, servizi di dominio
-  ACBookSync.Server/          host ASP.NET Core (minimal API, auth bearer, Dockerfile)
+  ACBookSync.Server/          host ASP.NET Core (minimal API, auth bearer, Dockerfile, wwwroot/admin.html)
   ACBookSync.Server.Tests/    test xUnit sulla logica di merge/conflitti
+extension/                    WebExtension Chrome/Brave/Firefox (TypeScript + esbuild)
+client/
+  ACBookSync.Client.WinForms/        client desktop di amministrazione
+  ACBookSync.Client.WinForms.Tests/  test xUnit sulla logica pura (fold del changelog)
 docker-compose.yml
 ```
 
@@ -265,7 +269,76 @@ host), ripetuta in Firefox. In più:
 Nessuno strumento di automazione browser è disponibile per Firefox: questa verifica è interamente
 manuale.
 
+## Fase 4 — Client desktop WinForms
+
+Codice in `client/ACBookSync.Client.WinForms/` (.NET 8, WinForms), con test di logica pura in
+`client/ACBookSync.Client.WinForms.Tests/`. Riusa direttamente `ACBookSync.Core` (DTOs, enum,
+`FractionalIndexService`) tramite project reference: nessuna logica di dominio duplicata.
+
+Usa un solo token — l'admin token — sia per la gestione device sia per la modifica dei preferiti:
+l'admin è un device autenticato come tutti gli altri (`BearerTokenAuthenticationHandler`), senza
+restrizioni aggiuntive sugli endpoint di sync. Le modifiche fatte dal client compaiono nel changelog
+attribuite al device admin.
+
+### Build e avvio
+
+```bash
+dotnet build ACBookSync.slnx
+dotnet test client/ACBookSync.Client.WinForms.Tests/ACBookSync.Client.WinForms.Tests.csproj
+cd client/ACBookSync.Client.WinForms
+dotnet run
+```
+
+Le impostazioni di connessione (URL server, admin token) sono salvate in chiaro in
+`%AppData%\ACBookSync\client-settings.json` — stesso trust model del token salvato dalle estensioni
+browser, nessuna cifratura aggiuntiva: coerente per un tool self-hosted a uso personale.
+
+### Interfaccia (4 tab)
+
+1. **Connessione** — URL server + admin token, "Testa connessione" (verifica `/health` e
+   l'autorizzazione admin), riconnessione automatica all'avvio se le impostazioni sono già salvate.
+2. **Device** — elenco (nome, creato, ultimo sync, stato), crea nuovo device (token mostrato una
+   sola volta), revoca, **rigenera token** per qualsiasi device selezionato (endpoint
+   `POST /api/admin/devices/{id}/rotate-token`, admin-only): non "recupera" un token perso
+   (impossibile, se ne salva solo l'hash SHA-256) ma ne assegna uno nuovo invalidando il precedente,
+   senza dover cancellare e ricreare il device. Se il device rigenerato è l'admin stesso, il client
+   aggiorna subito il proprio token salvato, senza disconnettersi. La stessa azione è disponibile
+   anche da `wwwroot/admin.html` (pagina web equivalente, utile senza il client installato).
+3. **Preferiti** — `TreeView` dell'intero albero canonico (le 3 radici fisse Barra/Altri/Mobile, mai
+   presenti nel changelog per costruzione — vedi sotto — quindi cablate lato client). Nuovo
+   preferito/cartella, rinomina, elimina (con conferma se la cartella non è vuota: il server esegue
+   comunque il cascade tombstone sui figli), sposta via drag&drop (rilasciare su una cartella la
+   aggiunge come ultimo figlio; rilasciare su un preferito lo inserisce subito dopo come fratello).
+   Ogni azione invia subito un singolo `NodeChangeDto` e aggiorna solo il sottoalbero interessato,
+   nessun reload completo automatico (pulsante "Aggiorna tutto" per un refresh forzato). Nessun
+   polling in background: è uno strumento di amministrazione on-demand, non un device sincronizzato
+   di continuo.
+4. **Conflitti** (sola lettura) — elenco da `GET /api/conflicts`, utile per diagnosi.
+
+> Nota tecnica: le 3 cartelle radice canoniche (`WellKnownGuids.Toolbar/Other/Mobile`) sono create
+> da `DbInitializer` scrivendo direttamente su `Nodes` **senza** una entry di changelog — per questo
+> non compaiono mai in un pull (`GET /api/sync/changes`), né per le estensioni né per questo client:
+> entrambi le trattano come radici implicite, note a priori.
+
+### Recovery vs rotazione dell'admin token
+
+Due meccanismi distinti, non intercambiabili:
+- **Rotazione** (`POST /api/admin/devices/{id}/rotate-token`, incluso `/me/rotate-token`): richiede
+  di essere già autenticati come admin. Utile per igiene delle credenziali o se si sospetta
+  un'esposizione accidentale del token.
+- **Recovery da token perso** (`ACBOOKSYNC_ADMIN_RESET_TOKEN` + riavvio del server, vedi
+  `DbInitializer.ApplyAdminResetTokenAsync`): per quando non ci si può più autenticare affatto.
+  Richiede accesso diretto alla macchina del server — deliberatamente non esposto via API, altrimenti
+  chiunque potrebbe "recuperare" un admin token allo stesso modo.
+
+### Sequenza di test manuale
+
+Verificato end-to-end in sessione: connessione, creazione/revoca/rigenerazione device (incluso
+l'admin stesso, senza disconnessione), creazione/rinomina/spostamento/eliminazione di preferiti dal
+client con verifica lato DB/server, e propagazione delle modifiche fatte dal client verso Chrome/
+Firefox già configurati ("Sync ora" nei browser dopo una modifica fatta dal client).
+
 ## Prossimi passi
 
-Fase 4: client WinForms per amministrazione (icona già pronta in `assets/icon/acbooksync.ico`).
-Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) resta fuori scope per ora.
+Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) e del client (installer)
+resta fuori scope per ora.
