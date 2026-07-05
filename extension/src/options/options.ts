@@ -1,13 +1,13 @@
 // Entry della pagina opzioni: orchestrazione (storage, apiClient, messaggi al background).
 // Il rendering/binding DOM vive separatamente in optionsView.ts.
 import browser from "webextension-polyfill";
-import { ApiClientError, checkHealth, pullChanges } from "../shared/apiClient";
+import type { TestConnectionResult } from "../shared/apiClient";
 import type { ExtensionMessage } from "../shared/messages";
 import { recreatePollAlarm } from "../background/alarms";
 import { getConfig, updateConfig, type ConfigState } from "../storage/configStore";
 import { getFirstSyncState, type FirstSyncChoice, type FirstSyncState } from "../storage/firstSyncStateStore";
 import { STORAGE_KEYS } from "../storage/keys";
-import { hasHostPermission, requestHostPermission } from "../permissions/hostPermissions";
+import { requestHostPermission } from "../permissions/hostPermissions";
 import {
   formatLastSync,
   getElements,
@@ -84,44 +84,43 @@ async function handleTestConnection(): Promise<void> {
     return;
   }
 
+  // browser.permissions.request() va chiamato come PRIMA cosa asincrona nell'handler di click,
+  // prima di qualunque altro await: Firefox è più rigido di Chrome e revoca la "user activation"
+  // dell'evento non appena si attraversa un await precedente, facendo fallire la richiesta con
+  // "permissions.request may only be called from a user input handler". Chiamarlo sempre (anche
+  // se il permesso è già concesso) è sicuro: in quel caso si risolve subito senza mostrare prompt.
+  const granted = await requestHostPermission(serverUrl);
+  if (!granted) {
+    showStatus(elements.connectionStatus, "Permesso host necessario non concesso", "error");
+    return;
+  }
+
   showStatus(elements.connectionStatus, "Verifica in corso...", "");
 
-  // Il permesso host va richiesto PRIMA di qualunque fetch: senza, il browser applica
-  // il CORS normale e blocca la richiesta anche se il server è perfettamente raggiungibile,
-  // mascherando l'errore reale dietro un fuorviante "server irraggiungibile".
-  if (!(await hasHostPermission(serverUrl))) {
-    const granted = await requestHostPermission(serverUrl);
-    if (!granted) {
-      showStatus(elements.connectionStatus, "Permesso host necessario non concesso", "error");
+  // Il controllo vero e proprio (fetch verso il server) gira sempre nel background: è l'unico
+  // contesto in cui il permesso host appena concesso garantisce il bypass CORS in modo affidabile
+  // su entrambi i browser (vedi commento su apiClient.testConnection).
+  const message: ExtensionMessage = { type: "TEST_CONNECTION", serverUrl, token };
+  const result = (await browser.runtime.sendMessage(message)) as TestConnectionResult;
+
+  switch (result.outcome) {
+    case "unreachable":
+      showStatus(elements.connectionStatus, "Server irraggiungibile: controlla l'URL", "error");
       return;
-    }
-  }
-
-  try {
-    await checkHealth(serverUrl);
-  } catch {
-    showStatus(elements.connectionStatus, "Server irraggiungibile: controlla l'URL", "error");
-    return;
-  }
-
-  if (!token) {
-    showStatus(elements.connectionStatus, "Server raggiungibile. Inserisci un token per completare il test", "error");
-    return;
-  }
-
-  try {
-    await pullChanges(serverUrl, token, 0, 1);
-  } catch (error) {
-    if (error instanceof ApiClientError && error.kind === "unauthorized") {
+    case "no-token":
+      showStatus(elements.connectionStatus, "Server raggiungibile. Inserisci un token per completare il test", "error");
+      return;
+    case "unauthorized":
       showStatus(elements.connectionStatus, "Token non valido o revocato", "error");
-    } else {
+      return;
+    case "error":
       showStatus(elements.connectionStatus, "Errore di connessione al server", "error");
-    }
-    return;
+      return;
+    case "connected":
+      showStatus(elements.connectionStatus, "Connesso", "ok");
+      await updateConfig({ serverUrl, token });
+      return;
   }
-
-  showStatus(elements.connectionStatus, "Connesso", "ok");
-  await updateConfig({ serverUrl, token });
 }
 
 async function handleSaveDeviceName(): Promise<void> {

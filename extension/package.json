@@ -5,8 +5,11 @@
   "description": "Estensione browser ACBookSync (Chrome/Brave, Manifest V3)",
   "type": "module",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "watch": "node scripts/build.mjs --watch",
+    "build": "npm run build:chrome && npm run build:firefox",
+    "build:chrome": "node scripts/build.mjs --target=chrome",
+    "build:firefox": "node scripts/build.mjs --target=firefox",
+    "watch:chrome": "node scripts/build.mjs --watch --target=chrome",
+    "watch:firefox": "node scripts/build.mjs --watch --target=firefox",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

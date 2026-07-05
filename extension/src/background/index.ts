@@ -1,6 +1,7 @@
 // Entry del service worker: registra tutti i listener, nessuna logica propria.
 import browser from "webextension-polyfill";
 import type { ExtensionMessage } from "../shared/messages";
+import { testConnection } from "../shared/apiClient";
 import { runSyncCycle } from "../sync/syncEngine";
 import { startFirstSync } from "../firstSync/firstSyncEngine";
 import { registerAlarmListener } from "./alarms";
@@ -21,5 +22,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
     case "START_FIRST_SYNC":
       void startFirstSync(typedMessage.choice);
       return;
+    case "TEST_CONNECTION":
+      return testConnection(typedMessage.serverUrl, typedMessage.token);
   }
 });

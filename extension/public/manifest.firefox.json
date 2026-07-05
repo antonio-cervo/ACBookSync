@@ -1,0 +1,36 @@
+{
+  "manifest_version": 3,
+  "name": "ACBookSync",
+  "version": "0.1.0",
+  "description": "Sincronizzazione bidirezionale dei preferiti tra browser, self-hosted.",
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "acbooksync@local.dev",
+      "strict_min_version": "109.0"
+    }
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "ACBookSync"
+  },
+  "permissions": ["bookmarks", "storage", "alarms"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"]
+}

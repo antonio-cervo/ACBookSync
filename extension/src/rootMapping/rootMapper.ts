@@ -1,16 +1,25 @@
-// Mapping delle radici native di Chrome/Brave sulle 3 radici canoniche del server.
+// Mapping delle radici native (Chrome/Brave E Firefox) sulle 3 radici canoniche del server.
 // Il match è per ID NATIVO, mai per titolo: i titoli sono localizzati (es. "Preferiti"
-// in italiano) e quindi inaffidabili come chiave; Chrome/Brave garantiscono invece id
-// stabili "1"/"2"/"3" per queste cartelle speciali indipendentemente da lingua/versione.
+// in italiano) e quindi inaffidabili come chiave; entrambi i browser garantiscono invece id
+// stabili per queste cartelle speciali indipendentemente da lingua/versione. Gli spazi di id
+// dei due browser non si sovrappongono mai, quindi un'unica mappa serve per entrambi senza
+// bisogno di rilevare a runtime in quale browser gira l'estensione.
 import browser from "webextension-polyfill";
 import { getAllMappings, setManyMappings, type MappingTable } from "../storage/mappingStore";
 import { WELL_KNOWN_GUIDS, type CanonicalRoot } from "./wellKnownGuids";
 
-/** "3" (mobile) può essere assente su Chrome desktop: gestito senza errori, semplicemente ignorato. */
+/**
+ * "3" (mobile, Chrome) può essere assente su desktop: gestito senza errori, semplicemente ignorato.
+ * "menu________" (Menu dei segnalibri, solo Firefox) è intenzionalmente assente da questa mappa:
+ * non ha un equivalente su Chrome, quindi non viene sincronizzato in questa fase (resta locale).
+ */
 const NATIVE_ROOT_ID_MAP: Record<string, CanonicalRoot> = {
-  "1": "toolbar",
+  "1": "toolbar", // Chrome/Brave
   "2": "other",
   "3": "mobile",
+  toolbar_____: "toolbar", // Firefox
+  unfiled_____: "other",
+  mobile______: "mobile",
 };
 
 export interface NativeRootMatch {

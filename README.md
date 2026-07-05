@@ -163,29 +163,31 @@ esecuzione locale (`dotnet run`) sia — se disponibile Docker Desktop — trami
 
 ## Fase 2 — Estensione browser Chrome/Brave (Manifest V3)
 
-Codice in `extension/` (TypeScript + esbuild + vitest, `webextension-polyfill`). Stato: **implementata
-e testata a livello di logica pura (35 test vitest, typecheck pulito, build esbuild funzionante)**.
-La verifica end-to-end nel browser reale richiede passi manuali (vedi sotto) perché il caricamento di
-un'estensione "non pacchettizzata" passa dal selettore di cartelle nativo di Windows, che non è
-automatizzabile.
+Codice in `extension/` (TypeScript + esbuild + vitest, `webextension-polyfill`). Stato: **completa e
+verificata**, sia a livello di logica pura (42 test vitest, typecheck pulito) sia end-to-end in browser
+reale (tutti i passi della sequenza di test manuale sotto, incluso conflitto di move, alarm periodico,
+revoca permesso host e riavvio service worker con coda pendente).
 
 ### Build
 
 ```bash
 cd extension
 npm install
-npm run build      # produce extension/dist/
-npm run typecheck  # tsc --noEmit
-npm test           # vitest run
-npm run watch       # build in watch mode durante lo sviluppo
+npm run build          # entrambi i target: produce extension/dist-chrome/ e extension/dist-firefox/
+npm run build:chrome   # solo Chrome/Brave -> extension/dist-chrome/
+npm run build:firefox  # solo Firefox -> extension/dist-firefox/
+npm run typecheck      # tsc --noEmit
+npm test               # vitest run
+npm run watch:chrome   # build in watch mode (Chrome) durante lo sviluppo
+npm run watch:firefox  # build in watch mode (Firefox) durante lo sviluppo
 ```
 
 ### Caricamento in Chrome/Brave (modalità sviluppatore)
 
-1. `npm run build` in `extension/`.
+1. `npm run build:chrome` in `extension/`.
 2. Apri `chrome://extensions` (o `brave://extensions`).
 3. Attiva "Modalità sviluppatore" (in alto a destra).
-4. Clicca "Carica estensione non pacchettizzata" e seleziona la cartella `extension/dist/`.
+4. Clicca "Carica estensione non pacchettizzata" e seleziona la cartella `extension/dist-chrome/`.
 5. Verifica che il service worker compaia come "attivo" senza errori (clicca su "service worker"
    per aprirne la console).
 
@@ -224,7 +226,46 @@ generato con il suo token.
 Se qualche passo si comporta diversamente da quanto atteso, condividi l'errore (in particolare i log
 della console del service worker) per il debug.
 
+## Fase 3 — Adattamento Firefox
+
+Stessa base di codice della Fase 2 (`extension/`), nessun modulo di logica duplicato: solo un manifest
+dedicato (`public/manifest.firefox.json`) e l'estensione della mappa delle radici native
+(`src/rootMapping/rootMapper.ts`) per riconoscere anche gli id di Firefox. Differenze principali
+rispetto a Chrome/Brave:
+
+- **Id radici**: Firefox usa `toolbar_____`/`unfiled_____`/`mobile______` invece di `1`/`2`/`3`. Il
+  "Menu dei segnalibri" di Firefox (`menu________`, senza equivalente su Chrome) **non viene
+  sincronizzato** in questa fase: resta locale a Firefox, nessuna modifica al server.
+- **Background**: Firefox MV3 usa `background.scripts` (event page non persistente) invece di
+  `background.service_worker` — stesso bundle IIFE, chiave manifest diversa.
+- **Identità**: Firefox richiede `browser_specific_settings.gecko.id` (`acbooksync@local.dev`, valore
+  arbitrario per uso locale, modificabile se in futuro si distribuisce firmato tramite AMO).
+
+### Caricamento in Firefox (componente aggiuntivo temporaneo)
+
+1. `npm run build:firefox` in `extension/`.
+2. Apri `about:debugging#/runtime/this-firefox`.
+3. Clicca "Carica componente aggiuntivo temporaneo…" e seleziona il file
+   `extension/dist-firefox/manifest.json` (non la cartella).
+4. Verifica in console che non compaiano errori di validazione manifest. L'add-on temporaneo si perde
+   al riavvio del browser: va ricaricato a ogni sessione di test.
+
+### Sequenza di test manuale
+
+Stessa sequenza già validata per Chrome nella Fase 2 (connessione, first-sync, sync locale→server,
+sync server→locale, prevenzione loop, riavvio con coda pendente, alarm periodico, revoca permesso
+host), ripetuta in Firefox. In più:
+
+- **Test incrociato Chrome↔Firefox**: con `dist-chrome` e `dist-firefox` caricati contemporaneamente
+  in due browser diversi puntati allo stesso server, crea un segnalibro in uno e verifica che compaia
+  nell'altro dopo "Sync ora" — il collaudo end-to-end multi-browser previsto dalla spec originale.
+- Verifica che il "Menu dei segnalibri" di Firefox resti effettivamente ignorato (nessun tentativo di
+  sync, nessun errore in console).
+
+Nessuno strumento di automazione browser è disponibile per Firefox: questa verifica è interamente
+manuale.
+
 ## Prossimi passi
 
-Fase 3: adattamento Firefox (manifest + differenze bookmarks.root, già preparata dall'uso di
-`webextension-polyfill` fin dalla Fase 2). Fase 4: client WinForms per amministrazione.
+Fase 4: client WinForms per amministrazione (icona già pronta in `assets/icon/acbooksync.ico`).
+Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) resta fuori scope per ora.

@@ -22,6 +22,8 @@ data/
 ## Node (estensione browser, fasi successive)
 node_modules/
 dist/
+dist-chrome/
+dist-firefox/
 
 ## OS
 Thumbs.db
