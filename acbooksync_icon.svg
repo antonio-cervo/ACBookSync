@@ -1,0 +1,40 @@
+<svg width="256" height="256" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="bookmark" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFD166"/>
+      <stop offset="100%" stop-color="#F4A93B"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- sfondo arrotondato -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+
+  <!-- segnalibro centrale -->
+  <g filter="url(#shadow)">
+    <path d="M 92 62 
+             L 164 62 
+             L 164 194 
+             L 128 168 
+             L 92 194 
+             Z" fill="url(#bookmark)"/>
+  </g>
+
+  <!-- freccia di sincronizzazione: arco superiore -->
+  <path d="M 60 92
+           A 68 68 0 0 1 176 68"
+        fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+  <polygon points="176,68 190,60 180,84" fill="#FFFFFF"/>
+
+  <!-- freccia di sincronizzazione: arco inferiore -->
+  <path d="M 196 164
+           A 68 68 0 0 1 80 188"
+        fill="none" stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"/>
+  <polygon points="80,188 66,196 76,172" fill="#FFFFFF"/>
+</svg>
