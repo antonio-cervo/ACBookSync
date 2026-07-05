@@ -29,6 +29,9 @@ dist-firefox/
 Thumbs.db
 .DS_Store
 
+## File di lock temporanei di Microsoft Word (creati mentre un .docx è aperto)
+~$*.docx
+
 ## Export di preferiti reali usati per test manuali (dati personali, mai da versionare)
 /bookmarks_*.html
 

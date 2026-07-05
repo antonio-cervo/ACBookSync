@@ -49,6 +49,29 @@ async function computeNativeIndexForPosition(
   return findInsertionIndex(siblingPositions, targetPosition);
 }
 
+/**
+ * L'indice calcolato da computeNativeIndexForPosition è teoricamente sempre valido (mai
+ * superiore al numero di fratelli già mappati), ma su alberi grandi con molte cartelle
+ * annidate (es. import da file HTML con centinaia di nodi) è stato osservato in pratica un
+ * rifiuto del browser ("Index out of bounds") la cui causa esatta non è stata isolata. Invece
+ * di far fallire l'intera operazione (bloccando un first-sync/overwrite su centinaia di nodi
+ * già creati), si ritenta una sola volta in coda (senza index esplicito): l'ordine esatto di
+ * quel singolo nodo potrà non essere perfetto, ma il contenuto non va perso.
+ */
+async function createBookmarkWithFallback(
+  parentNativeId: string,
+  title: string,
+  url: string | null,
+  index: number,
+): ReturnType<typeof browser.bookmarks.create> {
+  try {
+    return await browser.bookmarks.create({ parentId: parentNativeId, title, url: url ?? undefined, index });
+  } catch (error) {
+    logger.warn(`Creazione con index=${index} rifiutata dal browser, ritento in coda`, String(error));
+    return await browser.bookmarks.create({ parentId: parentNativeId, title, url: url ?? undefined });
+  }
+}
+
 async function applyCreate(change: NodeChangeDto): Promise<void> {
   if (!change.nodeGuid || !change.parentGuid) {
     logger.warn("Create ricevuto dal server senza nodeGuid/parentGuid, ignorato");
@@ -77,12 +100,7 @@ async function applyCreate(change: NodeChangeDto): Promise<void> {
   // arriverebbe troppo tardi. Il matching avviene per contenuto (nativeId non ancora noto).
   registerPendingCreate({ parentNativeId, title, url });
 
-  const created = await browser.bookmarks.create({
-    parentId: parentNativeId,
-    title,
-    url: url ?? undefined,
-    index,
-  });
+  const created = await createBookmarkWithFallback(parentNativeId, title, url, index);
 
   const entry: MappingEntry = {
     guid: change.nodeGuid,

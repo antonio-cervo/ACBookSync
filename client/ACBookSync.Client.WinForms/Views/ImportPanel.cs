@@ -412,7 +412,11 @@ public class ImportPanel : UserControl
         {
             return g;
         }
-        Dialogs.ShowError(FindForm()!, "Seleziona direttamente una delle 3 radici (Barra dei preferiti / Altri preferiti / Preferiti da mobile).");
+        Dialogs.ShowError(
+            FindForm()!,
+            "Clicca sul testo di una delle 3 radici (Barra dei preferiti / Altri preferiti / "
+            + "Preferiti da mobile) per selezionarla, non sulla checkbox: la checkbox serve solo "
+            + "per \"Elimina selezionati\", è un'azione diversa dalla selezione.");
         return null;
     }
 
