@@ -362,7 +362,24 @@ l'import da un file HTML reale (centinaia di preferiti, cartelle annidate a prof
 parsing corretto, multi-selezione con checkbox, drag&drop, eliminazione duplicati, merge verso il
 server con conferma via Chrome dopo "Sync ora".
 
+### Pubblicazione (eseguibile standalone)
+
+Uso personale su un solo PC alla volta: niente installer, un eseguibile self-contained a file
+singolo (include il runtime .NET, non richiede nulla installato sulla macchina di destinazione).
+
+```bash
+dotnet publish client/ACBookSync.Client.WinForms/ACBookSync.Client.WinForms.csproj \
+  -c Release -r win-x64 --self-contained true \
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
+  -o client/publish/win-x64
+```
+
+Produce `client/publish/win-x64/ACBookSync.Client.WinForms.exe` (~160 MB, include il runtime).
+Le impostazioni restano in `%AppData%\ACBookSync\client-settings.json`: sostituire l'exe con una
+versione più recente non richiede riconfigurare nulla. Cartella non versionata (`.gitignore`).
+
 ## Prossimi passi
 
-Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) e del client (installer)
-resta fuori scope per ora.
+Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) resta fuori scope per
+ora. Un vero installer (MSI/WiX) per il client, con collegamento nel menu Start e disinstallazione
+pulita, resta un'opzione futura se servisse distribuzione a più utenti.

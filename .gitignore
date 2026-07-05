@@ -31,3 +31,6 @@ Thumbs.db
 
 ## Export di preferiti reali usati per test manuali (dati personali, mai da versionare)
 /bookmarks_*.html
+
+## Pubblicazione self-contained del client WinForms (artefatto di build, non versionato)
+/client/publish/
