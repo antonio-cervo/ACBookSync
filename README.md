@@ -67,10 +67,18 @@ docker compose up --build
 > il contesto di build è `./server` (non la root del repo) — Docker cerca il `.dockerignore`
 > relativo al contesto, non al Dockerfile.
 
-Il server sarà raggiungibile su `http://localhost:5580`. Il DB SQLite persiste in `./data/booksync.db`
-(volume montato), quindi sopravvive alla ricreazione del container. Per il deployment su NAS
-Synology tramite Portainer, importare `docker-compose.yml` e valorizzare la variabile d'ambiente
-`ACBOOKSYNC_ADMIN_SEED_TOKEN` nello stack.
+Il server sarà raggiungibile su `http://localhost:5580`. Il DB SQLite persiste nel percorso indicato
+nel volume di `docker-compose.yml` (volume montato), quindi sopravvive alla ricreazione del
+container. Per il deployment su NAS Synology tramite Portainer, importare `docker-compose.yml`
+(build method "Repository", vedi `docs/Manuale-ACBookSync.docx`) e valorizzare la variabile
+d'ambiente `ACBOOKSYNC_ADMIN_SEED_TOKEN` nello stack.
+
+> Nota: il volume è configurato con un percorso assoluto (`/volume1/docker/acbooksync/data`)
+> specifico per il NAS di destinazione — un bind mount relativo (`./data`) non viene creato
+> automaticamente da Docker quando lo stack è distribuito da Portainer tramite build method
+> "Repository" (fallisce con "Bind mount failed: ... does not exist"). Per testare in locale con
+> `docker compose up --build` su una macchina diversa, creare prima quella stessa cartella assoluta
+> oppure modificare temporaneamente il percorso nel proprio ambiente.
 
 ## Sequenza di test manuale (curl)
 

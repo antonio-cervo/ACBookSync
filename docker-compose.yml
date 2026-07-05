@@ -7,7 +7,7 @@ services:
     ports:
       - "5580:8080"
     volumes:
-      - ./data:/app/data
+      - /volume1/docker/acbooksync/data:/app/data
     environment:
       # Token admin creato solo alla primissima esecuzione (se non esiste già un device admin).
       - ACBOOKSYNC_ADMIN_SEED_TOKEN=${ACBOOKSYNC_ADMIN_SEED_TOKEN}
