@@ -10,11 +10,18 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="BookmarksManager" Version="2.0.0" />
     <PackageReference Include="System.Net.Http.Json" Version="8.0.1" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\server\ACBookSync.Core\ACBookSync.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Incorporata nell'assembly (non un file separato da copiare): l'icona della finestra
+         funziona identica a prescindere da come il client viene distribuito (exe singolo, installer). -->
+    <EmbeddedResource Include="..\..\assets\icon\acbooksync.ico" LogicalName="AcBookSyncIcon.ico" />
   </ItemGroup>
 
 </Project>

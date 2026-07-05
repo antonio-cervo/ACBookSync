@@ -28,3 +28,6 @@ dist-firefox/
 ## OS
 Thumbs.db
 .DS_Store
+
+## Export di preferiti reali usati per test manuali (dati personali, mai da versionare)
+/bookmarks_*.html

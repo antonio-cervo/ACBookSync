@@ -293,7 +293,7 @@ Le impostazioni di connessione (URL server, admin token) sono salvate in chiaro 
 `%AppData%\ACBookSync\client-settings.json` — stesso trust model del token salvato dalle estensioni
 browser, nessuna cifratura aggiuntiva: coerente per un tool self-hosted a uso personale.
 
-### Interfaccia (4 tab)
+### Interfaccia (5 tab)
 
 1. **Connessione** — URL server + admin token, "Testa connessione" (verifica `/health` e
    l'autorizzazione admin), riconnessione automatica all'avvio se le impostazioni sono già salvate.
@@ -313,7 +313,28 @@ browser, nessuna cifratura aggiuntiva: coerente per un tool self-hosted a uso pe
    nessun reload completo automatico (pulsante "Aggiorna tutto" per un refresh forzato). Nessun
    polling in background: è uno strumento di amministrazione on-demand, non un device sincronizzato
    di continuo.
-4. **Conflitti** (sola lettura) — elenco da `GET /api/conflicts`, utile per diagnosi.
+4. **Importati** — area di lavoro locale per un file di export bookmark in formato "Netscape
+   Bookmark File" (lo standard usato da Chrome/Firefox/Edge per "Esporta preferiti"), parsato con il
+   pacchetto NuGet `BookmarksManager`. Nessuna chiamata al server finché non lo decidi tu:
+   - **Carica da file HTML...** legge il file e chiede sotto quale delle 3 radici canoniche
+     importarlo. La cartella marcata dal browser come barra (`PERSONAL_TOOLBAR_FOLDER`) viene
+     "spacchettata": il suo contenuto va direttamente nella radice scelta, non annidato in
+     un'ulteriore cartella "Barra dei preferiti" dentro la radice.
+   - `TreeView` con **checkbox** per multi-selezione (un `TreeView` WinForms non supporta
+     ctrl/shift+click nativamente): "Elimina selezionati" agisce su tutti i nodi spuntati in una
+     volta. Drag&drop per riorganizzare, stessa semantica semplificata del tab Preferiti.
+   - **Elimina duplicati** rimuove i preferiti (non le cartelle) con stesso titolo+url già presenti
+     nella stessa cartella dell'area di lavoro — utile perché il merge verso il server confronta solo
+     contro ciò che è già sul server, non contro sé stesso all'interno dello stesso import: un export
+     accumulato nel tempo, con lo stesso link salvato più volte, li porterebbe altrimenti tutti sul
+     server così com'è.
+   - **Unisci radice selezionata col server** carica solo ciò che non esiste già (per titolo+url,
+     stessa logica di `dedupMatcher.ts` dell'estensione — porting in `ImportSyncService`), ricorsivo
+     sulle cartelle già presenti. **Sostituisci sul server radice selezionata** cancella tutto il
+     contenuto attuale della radice sul server e lo rimpiazza con quello dell'area di lavoro:
+     richiede doppia conferma (dialogo + testo "SOSTITUISCI" digitato a mano), operazione
+     irreversibile dall'interfaccia.
+5. **Conflitti** (sola lettura) — elenco da `GET /api/conflicts`, utile per diagnosi.
 
 > Nota tecnica: le 3 cartelle radice canoniche (`WellKnownGuids.Toolbar/Other/Mobile`) sono create
 > da `DbInitializer` scrivendo direttamente su `Nodes` **senza** una entry di changelog — per questo
@@ -336,7 +357,10 @@ Due meccanismi distinti, non intercambiabili:
 Verificato end-to-end in sessione: connessione, creazione/revoca/rigenerazione device (incluso
 l'admin stesso, senza disconnessione), creazione/rinomina/spostamento/eliminazione di preferiti dal
 client con verifica lato DB/server, e propagazione delle modifiche fatte dal client verso Chrome/
-Firefox già configurati ("Sync ora" nei browser dopo una modifica fatta dal client).
+Firefox già configurati ("Sync ora" nei browser dopo una modifica fatta dal client). Verificato anche
+l'import da un file HTML reale (centinaia di preferiti, cartelle annidate a profondità arbitraria):
+parsing corretto, multi-selezione con checkbox, drag&drop, eliminazione duplicati, merge verso il
+server con conferma via Chrome dopo "Sync ora".
 
 ## Prossimi passi
 
