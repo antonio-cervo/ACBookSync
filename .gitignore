@@ -13,8 +13,8 @@ obj/
 .idea/
 .vscode/
 
-## Docker / dati locali
-data/
+## Docker / dati locali (solo la cartella in radice montata come volume, non le sottocartelle "Data" del codice sorgente)
+/data/
 *.db
 *.db-shm
 *.db-wal

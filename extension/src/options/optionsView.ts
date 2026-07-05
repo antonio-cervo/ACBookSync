@@ -11,12 +11,13 @@ export function getElements() {
     pollInterval: document.getElementById("poll-interval") as HTMLInputElement,
     syncNowButton: document.getElementById("sync-now") as HTMLButtonElement,
     syncStatus: document.getElementById("sync-status") as HTMLDivElement,
-    firstSyncSection: document.getElementById("first-sync-section") as HTMLElement,
     firstSyncChoiceRadios: Array.from(
       document.querySelectorAll('input[name="first-sync-choice"]'),
     ) as HTMLInputElement[],
     overwriteWarning: document.getElementById("overwrite-warning") as HTMLDivElement,
     overwriteConfirm: document.getElementById("overwrite-confirm") as HTMLInputElement,
+    alreadySyncedWarning: document.getElementById("already-synced-warning") as HTMLDivElement,
+    alreadySyncedConfirm: document.getElementById("already-synced-confirm") as HTMLInputElement,
     firstSyncProceedButton: document.getElementById("first-sync-proceed") as HTMLButtonElement,
     firstSyncStatus: document.getElementById("first-sync-status") as HTMLDivElement,
   };
@@ -41,20 +42,19 @@ export function formatLastSync(timestamp: number | null, outcome: string, errorM
   return `Ultimo sync fallito (${when}): ${errorMessage ?? "errore sconosciuto"}`;
 }
 
-export function setFirstSyncSectionVisible(elements: OptionsElements, visible: boolean): void {
-  elements.firstSyncSection.classList.toggle("hidden", !visible);
-}
-
 export function getSelectedFirstSyncChoice(elements: OptionsElements): string | null {
   return elements.firstSyncChoiceRadios.find((radio) => radio.checked)?.value ?? null;
 }
 
-export function updateFirstSyncProceedState(elements: OptionsElements): void {
+export function updateFirstSyncProceedState(elements: OptionsElements, alreadySynced: boolean): void {
   const choice = getSelectedFirstSyncChoice(elements);
   const isOverwrite = choice === "overwrite-local";
 
   elements.overwriteWarning.classList.toggle("hidden", !isOverwrite);
+  elements.alreadySyncedWarning.classList.toggle("hidden", !alreadySynced);
 
-  const canProceed = choice !== null && (!isOverwrite || elements.overwriteConfirm.checked);
-  elements.firstSyncProceedButton.disabled = !canProceed;
+  const overwriteOk = !isOverwrite || elements.overwriteConfirm.checked;
+  const alreadySyncedOk = !alreadySynced || elements.alreadySyncedConfirm.checked;
+
+  elements.firstSyncProceedButton.disabled = !(choice !== null && overwriteOk && alreadySyncedOk);
 }

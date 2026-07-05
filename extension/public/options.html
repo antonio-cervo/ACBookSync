@@ -50,9 +50,14 @@
     <div id="sync-status" class="status"></div>
   </section>
 
-  <section id="first-sync-section" class="hidden">
+  <section id="first-sync-section">
     <h2>Configurazione iniziale</h2>
-    <p>Questo browser ha già dei preferiti locali. Scegli come collegarlo al server:</p>
+    <p>Scegli come collegare i preferiti di questo browser al server:</p>
+
+    <div id="already-synced-warning" class="warning hidden">
+      <p>Il first-sync è già stato completato su questo browser. Rieseguirlo è un'operazione manuale di ripristino: può creare doppioni (unisci/carica) o cancellare i preferiti locali (sovrascrivi).</p>
+      <label><input type="checkbox" id="already-synced-confirm" /> Capisco i rischi e voglio rieseguirlo comunque</label>
+    </div>
 
     <label><input type="radio" name="first-sync-choice" value="merge" /> Unisci locale e server (consigliato)</label>
     <label><input type="radio" name="first-sync-choice" value="upload-local" /> Carica il locale sul server</label>

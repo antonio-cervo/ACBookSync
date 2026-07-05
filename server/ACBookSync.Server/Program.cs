@@ -106,10 +106,15 @@ using (var scope = app.Services.CreateScope())
     db.Database.Migrate();
 
     var adminSeedToken = Environment.GetEnvironmentVariable("ACBOOKSYNC_ADMIN_SEED_TOKEN");
-    await DbInitializer.InitializeAsync(db, clock, adminSeedToken, startupLogger);
+    // Recovery per un admin token perso: se impostata, sovrascrive quello esistente ad ogni avvio.
+    // Va rimossa dall'ambiente subito dopo l'uso, altrimenti il token verrebbe rigenerato ad ogni riavvio.
+    var adminResetToken = Environment.GetEnvironmentVariable("ACBOOKSYNC_ADMIN_RESET_TOKEN");
+    await DbInitializer.InitializeAsync(db, clock, adminSeedToken, adminResetToken, startupLogger);
 }
 
 // --- Pipeline ---
+app.UseDefaultFiles();
+app.UseStaticFiles();
 app.UseCors("ExtensionOrigins");
 app.UseRateLimiter();
 app.UseAuthentication();

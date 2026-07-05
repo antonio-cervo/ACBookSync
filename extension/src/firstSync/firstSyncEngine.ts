@@ -28,15 +28,12 @@ import { readLocalTree, type LocalNode } from "./localTreeReader";
 export type { FirstSyncChoice } from "../storage/firstSyncStateStore";
 
 export async function startFirstSync(choice: FirstSyncChoice): Promise<void> {
-  // Guardia difensiva: il first-sync non deve MAI rieseguirsi su un profilo già sincronizzato,
-  // altrimenti l'intero albero locale verrebbe ricaricato da capo come se fosse nuovo,
-  // duplicando sul server tutto ciò che era già stato sincronizzato in precedenza.
-  const configBefore = await getConfig();
-  if (configBefore.firstSyncCompleted) {
-    logger.warn("First-sync già completato: richiesta ignorata");
-    return;
-  }
-
+  // Riseguire il first-sync su un profilo già sincronizzato è un'operazione manuale voluta
+  // dall'utente (es. ripristino/riconfigurazione), non più bloccata qui: la pagina opzioni
+  // richiede già una conferma esplicita separata quando firstSyncCompleted è true (vedi
+  // options.ts/optionsView.ts, avviso "già sincronizzato"). "merge" e "carica" sono comunque
+  // idempotenti per i nodi già mappati (vedi uploadChildren/mergeChildren); "sovrascrivi"
+  // cancella deliberatamente l'albero locale, da cui il suo avviso dedicato.
   const acquired = await tryAcquireSyncLock();
   if (!acquired) {
     logger.warn("Impossibile avviare il first-sync: un ciclo di sync è già in corso");

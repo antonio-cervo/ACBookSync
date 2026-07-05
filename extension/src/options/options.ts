@@ -12,7 +12,6 @@ import {
   formatLastSync,
   getElements,
   getSelectedFirstSyncChoice,
-  setFirstSyncSectionVisible,
   showStatus,
   updateFirstSyncProceedState,
   type OptionsElements,
@@ -20,6 +19,9 @@ import {
 
 let elements: OptionsElements;
 let firstSyncPollTimer: ReturnType<typeof setInterval> | undefined;
+// Tracciato qui (non solo letto al bisogno) perché serve sia al load iniziale sia ai listener
+// dei radio/checkbox, che non hanno altrimenti accesso alla config corrente.
+let firstSyncAlreadyCompleted = false;
 
 function renderSyncStatus(config: ConfigState): void {
   const kind = config.lastSync.outcome === "success" ? "ok" : config.lastSync.outcome === "error" ? "error" : "";
@@ -38,6 +40,10 @@ function renderFirstSyncStatus(state: FirstSyncState): void {
       elements.firstSyncProceedButton.disabled = false;
     } else if (state.status === "completed") {
       showStatus(elements.firstSyncStatus, "First-sync completato.", "ok");
+      // Richiede una conferma esplicita fresca per un'eventuale prossima riesecuzione manuale.
+      elements.overwriteConfirm.checked = false;
+      elements.alreadySyncedConfirm.checked = false;
+      updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted);
     } else {
       showStatus(elements.firstSyncStatus, "", "");
     }
@@ -69,7 +75,8 @@ async function loadInitialState(): Promise<void> {
   elements.pollInterval.value = String(config.pollIntervalMinutes);
 
   renderSyncStatus(config);
-  setFirstSyncSectionVisible(elements, !config.firstSyncCompleted);
+  firstSyncAlreadyCompleted = config.firstSyncCompleted;
+  updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted);
 
   const firstSyncState = await getFirstSyncState();
   renderFirstSyncStatus(firstSyncState);
@@ -162,9 +169,10 @@ function attachEventListeners(): void {
   elements.firstSyncProceedButton.addEventListener("click", () => void handleFirstSyncProceed());
 
   for (const radio of elements.firstSyncChoiceRadios) {
-    radio.addEventListener("change", () => updateFirstSyncProceedState(elements));
+    radio.addEventListener("change", () => updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted));
   }
-  elements.overwriteConfirm.addEventListener("change", () => updateFirstSyncProceedState(elements));
+  elements.overwriteConfirm.addEventListener("change", () => updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted));
+  elements.alreadySyncedConfirm.addEventListener("change", () => updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted));
 }
 
 function registerStorageListener(): void {
@@ -177,7 +185,8 @@ function registerStorageListener(): void {
     if (configChange?.newValue) {
       const newConfig = configChange.newValue as ConfigState;
       renderSyncStatus(newConfig);
-      setFirstSyncSectionVisible(elements, !newConfig.firstSyncCompleted);
+      firstSyncAlreadyCompleted = newConfig.firstSyncCompleted;
+      updateFirstSyncProceedState(elements, firstSyncAlreadyCompleted);
     }
 
     const firstSyncChange = changes[STORAGE_KEYS.firstSyncState];

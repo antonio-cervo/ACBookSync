@@ -14,7 +14,7 @@ public class SyncServiceTests
     {
         var db = factory.CreateContext();
         var clock = new FakeClock();
-        await DbInitializer.InitializeAsync(db, clock, adminSeedToken: null, NullLogger.Instance);
+        await DbInitializer.InitializeAsync(db, clock, adminSeedToken: null, adminResetToken: null, NullLogger.Instance);
 
         var sync = new SyncService(db, new ConflictResolver(), clock, NullLogger<SyncService>.Instance);
         return (db, clock, sync);

@@ -5,10 +5,18 @@
 // options) bypassino l'enforcement CORS del browser, indipendentemente dagli header del server.
 import browser from "webextension-polyfill";
 
-/** PURA: calcola il pattern di origin (es. "https://booksync.miodominio.it/*") da un URL server. */
+/**
+ * PURA: calcola il match pattern (es. "http://localhost/*") da un URL server.
+ * La porta viene SEMPRE omessa: Firefox ha un bug noto (Bugzilla #1362809, #1468162) per cui i
+ * match pattern con porta esplicita (es. "http://localhost:5299/*") vengono accettati da
+ * permissions.request/contains ma non vengono mai applicati dal motore di matching interno —
+ * il permesso risulta "concesso" ma il bypass CORS non scatta mai su nessuna richiesta reale.
+ * Omettere la porta (pattern valido su tutte le porte dell'host) è il workaround noto ed è
+ * innocuo per un uso self-hosted/personale come questo.
+ */
 export function originPatternFor(serverUrl: string): string {
   const url = new URL(serverUrl);
-  return `${url.origin}/*`;
+  return `${url.protocol}//${url.hostname}/*`;
 }
 
 export async function hasHostPermission(serverUrl: string): Promise<boolean> {

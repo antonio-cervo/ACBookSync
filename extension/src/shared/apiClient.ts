@@ -62,11 +62,11 @@ export type TestConnectionResult =
   | { outcome: "connected" };
 
 /**
- * Composizione di checkHealth + verifica token, pensata per girare SEMPRE nel background script:
- * in Firefox solo quel contesto ottiene in modo affidabile il bypass CORS garantito da un
- * permesso host concesso a runtime — le pagine normali dell'estensione (es. options.html aperta
- * in una scheda) restano soggette alle stesse restrizioni CORS di una pagina web qualunque,
- * anche con il permesso già concesso (differenza da Chrome, dove funziona ovunque).
+ * Composizione di checkHealth + verifica token. Gira nel background script: buona pratica
+ * cross-browser per isolare il codice che tocca la rete dal contesto (chiudibile) della pagina
+ * opzioni. Il vero blocco CORS incontrato in Firefox durante lo sviluppo era in realtà dovuto
+ * al pattern del permesso host con porta esplicita (vedi commento in permissions/hostPermissions.ts),
+ * non al contesto da cui partiva la fetch.
  */
 export async function testConnection(serverUrl: string, token: string): Promise<TestConnectionResult> {
   try {

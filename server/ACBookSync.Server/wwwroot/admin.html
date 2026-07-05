@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8" />
+<title>ACBookSync — Amministrazione</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  section { border: 1px solid #ccc; border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1.5rem; }
+  label { display: block; font-weight: 600; margin-bottom: 0.25rem; margin-top: 0.75rem; }
+  input[type="text"], input[type="password"] { width: 100%; box-sizing: border-box; padding: 0.4rem; font-size: 1rem; }
+  button { margin-top: 0.75rem; padding: 0.45rem 1rem; font-size: 1rem; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
+  th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+  .status { margin-top: 0.5rem; font-size: 0.9rem; }
+  .status.error { color: #b00020; }
+  .status.ok { color: #0a7a2f; }
+  .token-box { background: #f5f5f0; border: 1px solid #d8d8c8; border-radius: 6px; padding: 0.75rem; margin-top: 0.75rem; font-family: monospace; word-break: break-all; }
+  .revoked { color: #b00020; font-weight: 600; }
+</style>
+</head>
+<body>
+  <h1>ACBookSync — Amministrazione</h1>
+
+  <section>
+    <label for="adminToken">Admin token</label>
+    <input type="password" id="adminToken" placeholder="Incolla qui l'admin token" />
+    <button id="rememberBtn">Ricorda per questa sessione</button>
+    <button id="forgetBtn">Dimentica</button>
+    <p class="status" id="tokenStatus"></p>
+  </section>
+
+  <section>
+    <h2>Crea nuovo device</h2>
+    <label for="deviceName">Nome device</label>
+    <input type="text" id="deviceName" placeholder="Es. laptop-lavoro-chrome" />
+    <button id="createBtn">Crea device</button>
+    <p class="status" id="createStatus"></p>
+    <div class="token-box" id="newTokenBox" style="display:none;"></div>
+  </section>
+
+  <section>
+    <h2>Device esistenti</h2>
+    <button id="refreshBtn">Aggiorna elenco</button>
+    <p class="status" id="listStatus"></p>
+    <table id="devicesTable" style="display:none;">
+      <thead>
+        <tr><th>Nome</th><th>Creato</th><th>Ultimo sync</th><th>Stato</th><th></th></tr>
+      </thead>
+      <tbody id="devicesBody"></tbody>
+    </table>
+  </section>
+
+<script>
+(function () {
+  const tokenInput = document.getElementById("adminToken");
+  const rememberBtn = document.getElementById("rememberBtn");
+  const forgetBtn = document.getElementById("forgetBtn");
+  const tokenStatus = document.getElementById("tokenStatus");
+  const deviceNameInput = document.getElementById("deviceName");
+  const createBtn = document.getElementById("createBtn");
+  const createStatus = document.getElementById("createStatus");
+  const newTokenBox = document.getElementById("newTokenBox");
+  const refreshBtn = document.getElementById("refreshBtn");
+  const listStatus = document.getElementById("listStatus");
+  const devicesTable = document.getElementById("devicesTable");
+  const devicesBody = document.getElementById("devicesBody");
+
+  const STORAGE_KEY = "acbooksync_admin_token";
+
+  const saved = sessionStorage.getItem(STORAGE_KEY);
+  if (saved) {
+    tokenInput.value = saved;
+    tokenStatus.textContent = "Token caricato dalla sessione corrente.";
+    tokenStatus.className = "status ok";
+  }
+
+  rememberBtn.addEventListener("click", () => {
+    sessionStorage.setItem(STORAGE_KEY, tokenInput.value.trim());
+    tokenStatus.textContent = "Salvato per questa sessione del browser (perso alla chiusura della scheda).";
+    tokenStatus.className = "status ok";
+  });
+
+  forgetBtn.addEventListener("click", () => {
+    sessionStorage.removeItem(STORAGE_KEY);
+    tokenInput.value = "";
+    tokenStatus.textContent = "Token dimenticato.";
+    tokenStatus.className = "status";
+  });
+
+  function authHeaders() {
+    const token = tokenInput.value.trim();
+    return { Authorization: "Bearer " + token };
+  }
+
+  function setStatus(el, message, kind) {
+    el.textContent = message;
+    el.className = "status" + (kind ? " " + kind : "");
+  }
+
+  async function createDevice() {
+    const name = deviceNameInput.value.trim();
+    if (!name) {
+      setStatus(createStatus, "Inserisci un nome per il device", "error");
+      return;
+    }
+
+    newTokenBox.style.display = "none";
+    setStatus(createStatus, "Creazione in corso...", "");
+
+    try {
+      const response = await fetch("/api/admin/devices", {
+        method: "POST",
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+
+      if (response.status === 401 || response.status === 403) {
+        setStatus(createStatus, "Admin token mancante o non valido", "error");
+        return;
+      }
+      if (!response.ok) {
+        setStatus(createStatus, "Errore del server: " + response.status, "error");
+        return;
+      }
+
+      const data = await response.json();
+      setStatus(createStatus, "Device creato.", "ok");
+      newTokenBox.style.display = "block";
+      newTokenBox.textContent = "Token per \"" + data.name + "\" (salvalo ora, non sarà più recuperabile):\n" + data.token;
+      deviceNameInput.value = "";
+      await loadDevices();
+    } catch {
+      setStatus(createStatus, "Impossibile raggiungere il server", "error");
+    }
+  }
+
+  async function revokeDevice(id, name) {
+    if (!confirm("Revocare l'accesso del device \"" + name + "\"? Non potrà più sincronizzare finché non gli assegni un nuovo token.")) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/admin/devices/${id}/revoke`, {
+        method: "POST",
+        headers: authHeaders(),
+      });
+
+      if (!response.ok) {
+        setStatus(listStatus, "Errore nella revoca: " + response.status, "error");
+        return;
+      }
+
+      await loadDevices();
+    } catch {
+      setStatus(listStatus, "Impossibile raggiungere il server", "error");
+    }
+  }
+
+  async function loadDevices() {
+    setStatus(listStatus, "Caricamento...", "");
+    devicesTable.style.display = "none";
+
+    try {
+      const response = await fetch("/api/admin/devices", { headers: authHeaders() });
+
+      if (response.status === 401 || response.status === 403) {
+        setStatus(listStatus, "Admin token mancante o non valido", "error");
+        return;
+      }
+      if (!response.ok) {
+        setStatus(listStatus, "Errore del server: " + response.status, "error");
+        return;
+      }
+
+      const devices = await response.json();
+      devicesBody.innerHTML = "";
+
+      for (const device of devices) {
+        const row = document.createElement("tr");
+
+        const created = new Date(device.createdAt).toLocaleString("it-IT");
+        const lastSync = device.lastSyncAt ? new Date(device.lastSyncAt).toLocaleString("it-IT") : "mai";
+        const statusLabel = device.isRevoked ? "revocato" : device.isAdmin ? "admin" : "attivo";
+
+        row.innerHTML = `
+          <td>${escapeHtml(device.name)}</td>
+          <td>${created}</td>
+          <td>${lastSync}</td>
+          <td class="${device.isRevoked ? "revoked" : ""}">${statusLabel}</td>
+          <td></td>
+        `;
+
+        if (!device.isRevoked && !device.isAdmin) {
+          const btn = document.createElement("button");
+          btn.textContent = "Revoca";
+          btn.addEventListener("click", () => revokeDevice(device.id, device.name));
+          row.lastElementChild.appendChild(btn);
+        }
+
+        devicesBody.appendChild(row);
+      }
+
+      devicesTable.style.display = "table";
+      setStatus(listStatus, devices.length + " device totali.", "ok");
+    } catch {
+      setStatus(listStatus, "Impossibile raggiungere il server", "error");
+    }
+  }
+
+  function escapeHtml(value) {
+    const div = document.createElement("div");
+    div.textContent = value;
+    return div.innerHTML;
+  }
+
+  createBtn.addEventListener("click", () => void createDevice());
+  refreshBtn.addEventListener("click", () => void loadDevices());
+})();
+</script>
+</body>
+</html>
