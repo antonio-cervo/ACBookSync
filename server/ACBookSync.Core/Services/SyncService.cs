@@ -138,7 +138,7 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
         WriteChangelog(node, ChangeOperation.Create, deviceId, clientChangeId);
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("Nodo creato {NodeGuid} sotto parent {ParentGuid} da device {DeviceId}", node.Guid, parent.Guid, deviceId);
+        logger.LogDebug("Nodo creato {NodeGuid} sotto parent {ParentGuid} da device {DeviceId}", node.Guid, parent.Guid, deviceId);
         logger.LogDebug("Create dettagli: Title={Title} Url={Url}", node.Title, node.Url);
 
         return new NodeAckDto
@@ -188,7 +188,7 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
         WriteChangelog(node, ChangeOperation.Update, deviceId, clientChangeId);
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("Nodo aggiornato {NodeGuid} da device {DeviceId} (restore={Restored})", node.Guid, deviceId, wasRestored);
+        logger.LogDebug("Nodo aggiornato {NodeGuid} da device {DeviceId} (restore={Restored})", node.Guid, deviceId, wasRestored);
 
         return new NodeAckDto
         {
@@ -290,7 +290,7 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
 
         await db.SaveChangesAsync(ct);
 
-        logger.LogInformation("Nodo eliminato (tombstone) {NodeGuid} da device {DeviceId}", node.Guid, deviceId);
+        logger.LogDebug("Nodo eliminato (tombstone) {NodeGuid} da device {DeviceId}", node.Guid, deviceId);
 
         return new NodeAckDto { ClientChangeId = clientChangeId, Status = AckStatus.Deleted };
     }
@@ -334,7 +334,7 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
         parent.LastModified = clock.UtcNow;
         WriteChangelog(parent, ChangeOperation.Update, deviceId, null);
 
-        logger.LogInformation("Cartella {ParentGuid} ripristinata automaticamente per evitare figli orfani", parent.Guid);
+        logger.LogDebug("Cartella {ParentGuid} ripristinata automaticamente per evitare figli orfani", parent.Guid);
     }
 
     private async Task<double?> GetMaxPositionAsync(Guid parentGuid, CancellationToken ct)

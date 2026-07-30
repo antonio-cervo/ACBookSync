@@ -15,6 +15,11 @@ services:
       - ASPNETCORE_URLS=http://+:8080
     restart: on-failure
     mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
