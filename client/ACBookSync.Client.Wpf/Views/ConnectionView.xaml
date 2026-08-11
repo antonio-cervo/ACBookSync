@@ -1,0 +1,50 @@
+<UserControl x:Class="ACBookSync.Client.Desktop.Views.ConnectionView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
+             d:DataContext="{d:DesignInstance vm:ConnectionViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
+    <Grid Margin="18,12,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Connessione" FontSize="20" FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16" />
+
+        <StackPanel Grid.Row="1" MaxWidth="460" HorizontalAlignment="Left">
+            <Border Background="{StaticResource SidebarBackgroundBrush}" CornerRadius="8" Padding="18" Margin="0,0,0,10">
+                <StackPanel>
+                    <TextBlock Text="URL del server" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <ui:TextBox Text="{Binding ServerUrl, UpdateSourceTrigger=PropertyChanged}"
+                                PlaceholderText="https://acbooksync.example.com" Margin="0,0,0,14" />
+
+                    <TextBlock Text="Admin token" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4" />
+                    <ui:PasswordBox Password="{Binding AdminToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    FontFamily="Consolas" RevealButtonEnabled="True" Margin="0,0,0,16" />
+
+                    <ui:Button Content="Testa connessione" Appearance="Primary"
+                               HorizontalAlignment="Left"
+                               Command="{Binding TestConnectionCommand}"
+                               IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBool}}" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{Binding StatusMessage}" TextWrapping="Wrap" FontSize="13">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Foreground" Value="#4ADE80" />
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsStatusError}" Value="True">
+                                <Setter Property="Foreground" Value="#F87171" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
+        </StackPanel>
+    </Grid>
+</UserControl>

@@ -1,0 +1,80 @@
+<UserControl x:Class="ACBookSync.Client.Desktop.Views.BookmarksView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
+             d:DataContext="{d:DesignInstance vm:BookmarksViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
+    <UserControl.Resources>
+        <HierarchicalDataTemplate DataType="{x:Type vm:BookmarkNodeViewModel}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Symbol="{Binding IsFolder, Converter={StaticResource FolderIconConverter}}"
+                               Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="18,12,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,4">
+            <TextBlock Text="Preferiti" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+                       HorizontalAlignment="Left" />
+            <ui:Button Appearance="Secondary" HorizontalAlignment="Right" Command="{Binding ReloadCommand}" ToolTip="Aggiorna tutto">
+                <StackPanel Orientation="Horizontal">
+                    <ui:SymbolIcon Symbol="ArrowSync24" FontSize="16" />
+                    <TextBlock Text="Aggiorna tutto" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </ui:Button>
+        </Grid>
+
+        <TextBlock Grid.Row="1" Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}"
+                   FontSize="12" Margin="0,0,0,10" />
+
+        <TreeView x:Name="Tree" Grid.Row="2"
+                  ItemsSource="{Binding Roots}"
+                  ItemContainerStyle="{StaticResource TreeItemStyle}"
+                  Background="Transparent" BorderThickness="0"
+                  AllowDrop="True"
+                  SelectedItemChanged="Tree_SelectedItemChanged"
+                  PreviewMouseLeftButtonDown="Tree_PreviewMouseLeftButtonDown"
+                  PreviewMouseMove="Tree_PreviewMouseMove"
+                  DragOver="Tree_DragOver"
+                  Drop="Tree_Drop"
+                  MouseRightButtonUp="Tree_MouseRightButtonUp">
+            <TreeView.ContextMenu>
+                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                    <MenuItem Header="Nuovo preferito..." Command="{Binding CreateBookmarkCommand}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Bookmark24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Nuova cartella..." Command="{Binding CreateFolderCommand}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="FolderAdd24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem Header="Rinomina..." Command="{Binding RenameCommand}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Edit24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Elimina" Command="{Binding DeleteCommand}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Delete24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </TreeView.ContextMenu>
+        </TreeView>
+    </Grid>
+</UserControl>

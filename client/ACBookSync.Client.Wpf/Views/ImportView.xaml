@@ -1,0 +1,60 @@
+<UserControl x:Class="ACBookSync.Client.Desktop.Views.ImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
+             d:DataContext="{d:DesignInstance vm:ImportViewModel}"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
+    <UserControl.Resources>
+        <HierarchicalDataTemplate DataType="{x:Type vm:ImportNodeViewModel}" ItemsSource="{Binding Children}">
+            <StackPanel Orientation="Horizontal">
+                <CheckBox IsChecked="{Binding IsChecked, Mode=TwoWay}" Margin="0,0,8,0" VerticalAlignment="Center"
+                          Visibility="{Binding IsRoot, Converter={StaticResource InverseBoolToVis}}" />
+                <ui:SymbolIcon FontSize="15" Margin="0,0,8,0" VerticalAlignment="Center"
+                               Symbol="{Binding IsFolder, Converter={StaticResource FolderIconConverter}}"
+                               Foreground="{StaticResource TextSecondaryBrush}" />
+                <TextBlock Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+            </StackPanel>
+        </HierarchicalDataTemplate>
+    </UserControl.Resources>
+
+    <Grid Margin="18,12,18,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Grid.Row="0" Text="Importati" FontSize="20" FontWeight="SemiBold"
+                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10" />
+
+        <WrapPanel Grid.Row="1" Margin="0,0,0,10">
+            <ui:Button Content="Carica da file HTML..." Appearance="Primary" Margin="0,0,8,8" Command="{Binding LoadFromFileCommand}" />
+            <ui:Button Content="Nuova cartella..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateFolderCommand}" />
+            <ui:Button Content="Nuovo preferito..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateBookmarkCommand}" />
+            <ui:Button Content="Rinomina..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RenameCommand}" />
+            <ui:Button Content="Elimina selezionati" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding DeleteCheckedCommand}" />
+            <ui:Button Content="Elimina duplicati" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RemoveDuplicatesCommand}" />
+            <ui:Button Content="Svuota area di lavoro" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ClearWorkspaceCommand}" />
+            <ui:Button Content="Unisci radice col server" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding MergeSelectedRootCommand}" />
+            <ui:Button Content="Sostituisci sul server" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ReplaceSelectedRootCommand}" />
+        </WrapPanel>
+
+        <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}"
+                   FontSize="12" Margin="0,0,0,10" />
+
+        <TreeView x:Name="Tree" Grid.Row="3"
+                  ItemsSource="{Binding Roots}"
+                  ItemContainerStyle="{StaticResource TreeItemStyle}"
+                  Background="Transparent" BorderThickness="0"
+                  AllowDrop="True"
+                  SelectedItemChanged="Tree_SelectedItemChanged"
+                  PreviewMouseLeftButtonDown="Tree_PreviewMouseLeftButtonDown"
+                  PreviewMouseMove="Tree_PreviewMouseMove"
+                  DragOver="Tree_DragOver"
+                  Drop="Tree_Drop" />
+    </Grid>
+</UserControl>
