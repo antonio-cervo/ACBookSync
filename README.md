@@ -73,6 +73,12 @@ container. Per il deployment su NAS Synology tramite Portainer, importare `docke
 (build method "Repository", vedi `docs/Manuale-ACBookSync.docx`) e valorizzare la variabile
 d'ambiente `ACBOOKSYNC_ADMIN_SEED_TOKEN` nello stack.
 
+> **Installazione senza compilare nulla:** ad ogni push su `server/` viene pubblicata
+> un'immagine pronta su GHCR (`ghcr.io/antonio-cervo/acbooksync-server:latest`, vedi
+> `.github/workflows/docker-publish.yml`). Per un'installazione guidata su Synology con
+> Container Manager, senza build locale, segui **[docs/synology-install.md](docs/synology-install.md)**
+> (usa `deploy/synology/docker-compose.yml`, che punta all'immagine GHCR invece di compilarla).
+
 > Nota: il volume è configurato con un percorso assoluto (`/volume1/docker/acbooksync/data`)
 > specifico per il NAS di destinazione — un bind mount relativo (`./data`) non viene creato
 > automaticamente da Docker quando lo stack è distribuito da Portainer tramite build method

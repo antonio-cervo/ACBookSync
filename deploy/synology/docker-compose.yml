@@ -1,0 +1,27 @@
+services:
+  acbooksync-server:
+    image: ghcr.io/antonio-cervo/acbooksync-server:latest
+    ports:
+      - "5580:8080"
+    volumes:
+      # Percorso relativo alla cartella del progetto: Container Manager la crea da solo.
+      - ./data:/app/data
+    environment:
+      # Token admin creato SOLO alla primissima esecuzione (se non esiste gia' un device
+      # admin). Sostituisci il valore prima di avviare lo stack la prima volta - vedi
+      # docs/synology-install.md per come generarne uno sicuro.
+      - ACBOOKSYNC_ADMIN_SEED_TOKEN=cambia-questo-token-prima-del-primo-avvio
+      - ConnectionStrings__Default=Data Source=/app/data/booksync.db
+      - ASPNETCORE_URLS=http://+:8080
+    restart: on-failure
+    mem_limit: 256m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
