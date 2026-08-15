@@ -2,6 +2,11 @@ name: Pubblica immagine Docker (GHCR)
 
 # Build dell'immagine del server e pubblicazione su ghcr.io, cosi' chi vuole installare
 # ACBookSync non deve compilare nulla: gli basta un `docker compose pull` (vedi deploy/synology/).
+#
+# - Push su master (che tocca server/): aggiorna il tag `latest` (rolling, segue HEAD).
+# - Pubblicazione di una GitHub Release (tag vMAJOR.MINOR.PATCH): aggiunge in piu' i tag
+#   fissi `vMAJOR.MINOR.PATCH` e `vMAJOR.MINOR`, cosi' chi vuole restare su una versione
+#   precisa puo' pinnarla invece di seguire sempre l'ultimo commit.
 
 on:
   push:
@@ -9,6 +14,8 @@ on:
     paths:
       - "server/**"
       - ".github/workflows/docker-publish.yml"
+  release:
+    types: [published]
   workflow_dispatch: {}
 
 permissions:
@@ -41,8 +48,10 @@ jobs:
         with:
           images: ${{ env.IMAGE_NAME }}
           tags: |
-            type=raw,value=latest
+            type=raw,value=latest,enable={{is_default_branch}}
             type=sha,format=short
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
 
       # Solo linux/amd64: Container Manager di Synology (il target di deploy/synology/) e'
       # supportato ufficialmente solo sui modelli x86_64. Se in futuro servisse arm64
