@@ -391,3 +391,7 @@ versione più recente non richiede riconfigurare nulla. Cartella non versionata 
 Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) resta fuori scope per
 ora. Un vero installer (MSI/WiX) per il client, con collegamento nel menu Start e disinstallazione
 pulita, resta un'opzione futura se servisse distribuzione a più utenti.
+
+## Licenza
+
+Rilasciato con licenza [MIT](LICENSE) — © Antonio Cervo.
