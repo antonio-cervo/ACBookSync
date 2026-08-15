@@ -37,3 +37,6 @@ Thumbs.db
 
 ## Pubblicazione self-contained del client WinForms (artefatto di build, non versionato)
 /client/publish/
+
+## Token reali (device/admin) salvati localmente per comodità, mai da versionare
+/token_acbooksync.txt
