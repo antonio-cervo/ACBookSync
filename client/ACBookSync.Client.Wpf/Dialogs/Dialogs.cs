@@ -1,4 +1,5 @@
 using System.Windows;
+using ACBookSync.Client.Desktop.Resources;
 
 namespace ACBookSync.Client.Desktop.Dialogs;
 
@@ -9,11 +10,11 @@ namespace ACBookSync.Client.Desktop.Dialogs;
 /// </summary>
 public static class DialogService
 {
-    public static bool Confirm(string message, string title = "Conferma") =>
-        MessageBox.Show(Application.Current.MainWindow, message, title, MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
+    public static bool Confirm(string message, string? title = null) =>
+        MessageBox.Show(Application.Current.MainWindow, message, title ?? Strings.Get("ConfirmDialogDefaultTitle"), MessageBoxButton.YesNo, MessageBoxImage.Warning) == MessageBoxResult.Yes;
 
     public static void ShowError(string message) =>
-        MessageBox.Show(Application.Current.MainWindow, message, "Errore", MessageBoxButton.OK, MessageBoxImage.Error);
+        MessageBox.Show(Application.Current.MainWindow, message, Strings.Get("ErrorDialogDefaultTitle"), MessageBoxButton.OK, MessageBoxImage.Error);
 
     public static string? ShowTextInput(string title, string label) =>
         TextInputDialog.Show(Application.Current.MainWindow, title, label);

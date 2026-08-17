@@ -1,3 +1,4 @@
+using ACBookSync.Client.Desktop.Resources;
 using ACBookSync.Core.Dtos;
 
 namespace ACBookSync.Client.Desktop.ViewModels;
@@ -7,7 +8,10 @@ public class ConflictRowViewModel(ConflictDto dto)
 {
     public Guid NodeGuid { get; } = dto.NodeGuid;
 
-    public string ConflictType { get; } = dto.ConflictType.ToString();
+    // Mappa esplicita invece di .ToString(): altrimenti in modalità italiana comparirebbe il nome
+    // inglese dell'enum non tradotto. Manager.GetString ritorna la chiave stessa se manca una voce,
+    // quindi un futuro valore di ConflictType non ancora tradotto resta comunque leggibile.
+    public string ConflictType { get; } = Strings.Get($"ConflictType{dto.ConflictType}");
 
     public Guid CompetingParentGuidA { get; } = dto.CompetingParentGuidA;
 

@@ -2,6 +2,7 @@ using System.Net.Http;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using ACBookSync.Client.Desktop.Resources;
 using ACBookSync.Core.Dtos;
 
 namespace ACBookSync.Client.Desktop.Api;
@@ -56,17 +57,17 @@ public class AcBookSyncApiClient(string serverUrl, string adminToken) : IDisposa
         }
         catch (HttpRequestException)
         {
-            throw new ApiClientException("Impossibile raggiungere il server", ApiErrorKind.Network);
+            throw new ApiClientException(Strings.Get("ApiErrorNetwork"), ApiErrorKind.Network);
         }
 
         if (response.StatusCode is System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.Forbidden)
         {
-            throw new ApiClientException("Token non valido o revocato", ApiErrorKind.Unauthorized, (int)response.StatusCode);
+            throw new ApiClientException(Strings.Get("ApiErrorUnauthorized"), ApiErrorKind.Unauthorized, (int)response.StatusCode);
         }
 
         if (!response.IsSuccessStatusCode)
         {
-            throw new ApiClientException($"Errore HTTP {(int)response.StatusCode}", ApiErrorKind.Http, (int)response.StatusCode);
+            throw new ApiClientException(Strings.Format("ApiErrorHttpFormat", (int)response.StatusCode), ApiErrorKind.Http, (int)response.StatusCode);
         }
 
         return response;
@@ -98,7 +99,7 @@ public class AcBookSyncApiClient(string serverUrl, string adminToken) : IDisposa
         request.Content = JsonContent.Create(new { name }, options: JsonOptions);
         var response = await SendAsync(request, ct);
         return await response.Content.ReadFromJsonAsync<CreatedDevice>(JsonOptions, ct)
-            ?? throw new ApiClientException("Risposta del server non valida", ApiErrorKind.Http);
+            ?? throw new ApiClientException(Strings.Get("ApiErrorInvalidResponse"), ApiErrorKind.Http);
     }
 
     public async Task RevokeDeviceAsync(Guid id, CancellationToken ct = default)
@@ -124,7 +125,7 @@ public class AcBookSyncApiClient(string serverUrl, string adminToken) : IDisposa
         var response = await SendAsync(NewRequest(HttpMethod.Post, relativeUrl), ct);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(JsonOptions, ct);
         return body.GetProperty("token").GetString()
-            ?? throw new ApiClientException("Risposta del server non valida", ApiErrorKind.Http);
+            ?? throw new ApiClientException(Strings.Get("ApiErrorInvalidResponse"), ApiErrorKind.Http);
     }
 
     /// <summary>GET /api/sync/changes?since=&take=</summary>
@@ -133,7 +134,7 @@ public class AcBookSyncApiClient(string serverUrl, string adminToken) : IDisposa
         var query = take.HasValue ? $"api/sync/changes?since={since}&take={take}" : $"api/sync/changes?since={since}";
         var response = await SendAsync(NewRequest(HttpMethod.Get, query), ct);
         return await response.Content.ReadFromJsonAsync<SyncPullResponseDto>(JsonOptions, ct)
-            ?? throw new ApiClientException("Risposta del server non valida", ApiErrorKind.Http);
+            ?? throw new ApiClientException(Strings.Get("ApiErrorInvalidResponse"), ApiErrorKind.Http);
     }
 
     /// <summary>
@@ -174,7 +175,7 @@ public class AcBookSyncApiClient(string serverUrl, string adminToken) : IDisposa
         request.Content = JsonContent.Create(new SyncPushRequestDto { Changes = [.. changes] }, options: JsonOptions);
         var response = await SendAsync(request, ct);
         return await response.Content.ReadFromJsonAsync<SyncPushResponseDto>(JsonOptions, ct)
-            ?? throw new ApiClientException("Risposta del server non valida", ApiErrorKind.Http);
+            ?? throw new ApiClientException(Strings.Get("ApiErrorInvalidResponse"), ApiErrorKind.Http);
     }
 
     public async Task<List<ConflictDto>> GetConflictsAsync(CancellationToken ct = default)

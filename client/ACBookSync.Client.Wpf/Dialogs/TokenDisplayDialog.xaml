@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:loc="clr-namespace:ACBookSync.Client.Desktop.Resources"
         SizeToContent="WidthAndHeight" ResizeMode="NoResize"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="False"
         Background="{StaticResource AppBackgroundBrush}"
@@ -22,13 +23,13 @@
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <ui:TextBox x:Name="TokenBox" Grid.Column="0" IsReadOnly="True" FontFamily="Consolas" />
-            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Secondary" Click="Copy_Click" ToolTip="Copia">
+            <ui:Button Grid.Column="1" Margin="8,0,0,0" Appearance="Secondary" Click="Copy_Click" ToolTip="{loc:Loc CopyTooltip}">
                 <ui:SymbolIcon Symbol="Copy24" />
             </ui:Button>
         </Grid>
 
         <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <ui:Button Content="Chiudi" Appearance="Primary" IsDefault="True" Click="Close_Click" />
+            <ui:Button Content="{loc:Loc CloseButton}" Appearance="Primary" IsDefault="True" Click="Close_Click" />
         </StackPanel>
     </Grid>
 </Window>

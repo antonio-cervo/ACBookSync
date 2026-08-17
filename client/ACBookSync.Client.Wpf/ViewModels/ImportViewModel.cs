@@ -5,6 +5,7 @@ using ACBookSync.Client.Desktop.Api;
 using ACBookSync.Client.Desktop.Context;
 using ACBookSync.Client.Desktop.Dialogs;
 using ACBookSync.Client.Desktop.Import;
+using ACBookSync.Client.Desktop.Resources;
 using ACBookSync.Core.Data;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -21,9 +22,9 @@ public partial class ImportViewModel : ObservableObject
 {
     private readonly Dictionary<Guid, StagedNode> roots = new()
     {
-        [WellKnownGuids.Toolbar] = new StagedNode("Barra dei preferiti"),
-        [WellKnownGuids.Other] = new StagedNode("Altri preferiti"),
-        [WellKnownGuids.Mobile] = new StagedNode("Preferiti da mobile"),
+        [WellKnownGuids.Toolbar] = new StagedNode(Strings.Get("RootToolbar")),
+        [WellKnownGuids.Other] = new StagedNode(Strings.Get("RootOther")),
+        [WellKnownGuids.Mobile] = new StagedNode(Strings.Get("RootMobile")),
     };
 
     private readonly ClientContext context;
@@ -51,7 +52,7 @@ public partial class ImportViewModel : ObservableObject
         {
             Roots.Add(new ImportNodeViewModel(root, guid));
         }
-        SetStatus($"{roots.Values.Sum(CountNodes)} nodi nell'area di lavoro.", error: false);
+        SetStatus(Strings.Format("WorkspaceNodesFormat", roots.Values.Sum(CountNodes)), error: false);
     }
 
     private static int CountNodes(StagedNode node) => 1 + node.Children.Sum(CountNodes);
@@ -59,7 +60,7 @@ public partial class ImportViewModel : ObservableObject
     [RelayCommand]
     private void LoadFromFile()
     {
-        var dialog = new OpenFileDialog { Filter = "File HTML (*.html;*.htm)|*.html;*.htm|Tutti i file (*.*)|*.*" };
+        var dialog = new OpenFileDialog { Filter = Strings.Get("HtmlFileFilter") };
         if (dialog.ShowDialog(Application.Current.MainWindow) != true)
         {
             return;
@@ -73,7 +74,7 @@ public partial class ImportViewModel : ObservableObject
         }
         catch (Exception ex)
         {
-            DialogService.ShowError($"Impossibile leggere/interpretare il file: {ex.Message}");
+            DialogService.ShowError(Strings.Format("ParseFileErrorFormat", ex.Message));
             return;
         }
 
@@ -113,7 +114,7 @@ public partial class ImportViewModel : ObservableObject
         }
 
         targetVm.IsExpanded = true;
-        SetStatus($"Importati {addedCount} elementi di primo livello sotto \"{roots[chosenRootGuid].Title}\".", error: false);
+        SetStatus(Strings.Format("ImportedCountFormat", addedCount, roots[chosenRootGuid].Title), error: false);
     }
 
     [RelayCommand]
@@ -126,11 +127,12 @@ public partial class ImportViewModel : ObservableObject
     {
         if (SelectedNode is not { } target || !target.IsFolder)
         {
-            DialogService.ShowError("Seleziona prima una cartella (o una delle 3 radici).");
+            DialogService.ShowError(Strings.Get("SelectFolderFirstError"));
             return;
         }
 
-        var title = DialogService.ShowTextInput(isFolder ? "Nuova cartella" : "Nuovo preferito", "Titolo:");
+        var title = DialogService.ShowTextInput(
+            Strings.Get(isFolder ? "NewFolderDialogTitle" : "NewBookmarkDialogTitle"), Strings.Get("TitleLabel"));
         if (string.IsNullOrWhiteSpace(title))
         {
             return;
@@ -139,7 +141,7 @@ public partial class ImportViewModel : ObservableObject
         string? url = null;
         if (!isFolder)
         {
-            url = DialogService.ShowTextInput("Nuovo preferito", "URL:");
+            url = DialogService.ShowTextInput(Strings.Get("NewBookmarkDialogTitle"), Strings.Get("UrlLabel"));
             if (string.IsNullOrWhiteSpace(url))
             {
                 return;
@@ -160,7 +162,7 @@ public partial class ImportViewModel : ObservableObject
             return;
         }
 
-        var newTitle = DialogService.ShowTextInput("Rinomina", "Nuovo titolo:");
+        var newTitle = DialogService.ShowTextInput(Strings.Get("RenameDialogTitle"), Strings.Get("NewTitleLabel"));
         if (string.IsNullOrWhiteSpace(newTitle))
         {
             return;
@@ -181,11 +183,11 @@ public partial class ImportViewModel : ObservableObject
 
         if (topMost.Count == 0)
         {
-            DialogService.ShowError("Nessun elemento selezionato (spunta le checkbox dei nodi da eliminare).");
+            DialogService.ShowError(Strings.Get("NoSelectionError"));
             return;
         }
 
-        if (!DialogService.Confirm($"Eliminare {topMost.Count} elemento/i selezionato/i (e il loro eventuale contenuto) dall'area di lavoro?"))
+        if (!DialogService.Confirm(Strings.Format("DeleteCheckedConfirmFormat", topMost.Count)))
         {
             return;
         }
@@ -202,7 +204,7 @@ public partial class ImportViewModel : ObservableObject
             parentVm.Children.Remove(nodeVm);
         }
 
-        SetStatus($"{topMost.Count} elemento/i eliminato/i.", error: false);
+        SetStatus(Strings.Format("ItemsDeletedFormat", topMost.Count), error: false);
     }
 
     private static void CollectChecked(IEnumerable<ImportNodeViewModel> nodes, List<ImportNodeViewModel> result)
@@ -223,7 +225,7 @@ public partial class ImportViewModel : ObservableObject
     [RelayCommand]
     private void ClearWorkspace()
     {
-        if (!DialogService.Confirm("Svuotare l'intera area di lavoro? Le modifiche non ancora unite/sostituite sul server andranno perse."))
+        if (!DialogService.Confirm(Strings.Get("ClearWorkspaceConfirm")))
         {
             return;
         }
@@ -241,7 +243,7 @@ public partial class ImportViewModel : ObservableObject
         var removedCount = StagedTreeDedup.RemoveDuplicates(roots.Values);
         RebuildTree();
         SetStatus(
-            removedCount > 0 ? $"Rimossi {removedCount} preferiti duplicati (stesso titolo+url nella stessa cartella)." : "Nessun duplicato trovato.",
+            removedCount > 0 ? Strings.Format("DuplicatesRemovedFormat", removedCount) : Strings.Get("NoDuplicatesFound"),
             error: false);
     }
 
@@ -259,7 +261,7 @@ public partial class ImportViewModel : ObservableObject
 
         if (IsAncestorOf(draggedVm, targetVm))
         {
-            DialogService.ShowError("Non puoi spostare una cartella dentro se stessa o un suo discendente.");
+            DialogService.ShowError(Strings.Get("CannotMoveIntoDescendantError"));
             return;
         }
 
@@ -319,10 +321,7 @@ public partial class ImportViewModel : ObservableObject
         {
             return guid;
         }
-        DialogService.ShowError(
-            "Seleziona una delle 3 radici (Barra dei preferiti / Altri preferiti / Preferiti da "
-            + "mobile), non un suo contenuto: la checkbox serve solo per \"Elimina selezionati\", "
-            + "è un'azione diversa dalla selezione.");
+        DialogService.ShowError(Strings.Get("SelectRootError"));
         return null;
     }
 
@@ -337,25 +336,25 @@ public partial class ImportViewModel : ObservableObject
         var stagedChildren = roots[rootGuid].Children;
         if (stagedChildren.Count == 0)
         {
-            DialogService.ShowError("L'area di lavoro per questa radice è vuota.");
+            DialogService.ShowError(Strings.Get("EmptyWorkspaceForRootError"));
             return;
         }
 
-        if (!DialogService.Confirm($"Caricare sul server, sotto \"{roots[rootGuid].Title}\", tutti gli elementi dell'area di lavoro non già presenti (per titolo e url)? Nessun elemento esistente sul server verrà toccato."))
+        if (!DialogService.Confirm(Strings.Format("MergeConfirmFormat", roots[rootGuid].Title)))
         {
             return;
         }
 
-        SetStatus("Merge in corso...", error: false);
+        SetStatus(Strings.Get("MergingStatus"), error: false);
         try
         {
             await ImportSyncService.MergeIntoServerAsync(client, rootGuid, stagedChildren);
-            SetStatus("Merge completato.", error: false);
+            SetStatus(Strings.Get("MergeCompleteStatus"), error: false);
             await bookmarksViewModel.ReloadAsync();
         }
         catch (ApiClientException ex)
         {
-            SetStatus($"Errore: {ex.Message}", error: true);
+            SetStatus(Strings.Format("GenericErrorFormat", ex.Message), error: true);
             DialogService.ShowError(ex.Message);
         }
     }
@@ -371,28 +370,30 @@ public partial class ImportViewModel : ObservableObject
         var stagedChildren = roots[rootGuid].Children;
         var rootTitle = roots[rootGuid].Title;
 
-        if (!DialogService.Confirm($"ATTENZIONE: tutti i preferiti attualmente sul server sotto \"{rootTitle}\" verranno CANCELLATI e sostituiti con il contenuto di quest'area di lavoro ({stagedChildren.Count} elementi di primo livello). L'operazione non è annullabile dall'interfaccia. Continuare?"))
+        if (!DialogService.Confirm(Strings.Format("ReplaceConfirmWarningFormat", rootTitle, stagedChildren.Count)))
         {
             return;
         }
 
-        var confirmation = DialogService.ShowTextInput("Conferma sostituzione", "Digita SOSTITUISCI per confermare:");
-        if (confirmation != "SOSTITUISCI")
+        var confirmationWord = Strings.Get("ReplaceConfirmationWord");
+        var confirmation = DialogService.ShowTextInput(
+            Strings.Get("ReplaceConfirmDialogTitle"), Strings.Format("ReplaceConfirmLabelFormat", confirmationWord));
+        if (confirmation != confirmationWord)
         {
-            SetStatus("Sostituzione annullata (conferma non corrispondente).", error: false);
+            SetStatus(Strings.Get("ReplaceCancelledStatus"), error: false);
             return;
         }
 
-        SetStatus("Sostituzione in corso...", error: false);
+        SetStatus(Strings.Get("ReplacingStatus"), error: false);
         try
         {
             await ImportSyncService.ReplaceRootAsync(client, rootGuid, stagedChildren);
-            SetStatus("Sostituzione completata.", error: false);
+            SetStatus(Strings.Get("ReplaceCompleteStatus"), error: false);
             await bookmarksViewModel.ReloadAsync();
         }
         catch (ApiClientException ex)
         {
-            SetStatus($"Errore: {ex.Message}", error: true);
+            SetStatus(Strings.Format("GenericErrorFormat", ex.Message), error: true);
             DialogService.ShowError(ex.Message);
         }
     }

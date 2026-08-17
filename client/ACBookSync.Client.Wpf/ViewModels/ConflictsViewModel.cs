@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using ACBookSync.Client.Desktop.Api;
 using ACBookSync.Client.Desktop.Context;
+using ACBookSync.Client.Desktop.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -38,11 +39,11 @@ public partial class ConflictsViewModel : ObservableObject
             {
                 Conflicts.Add(new ConflictRowViewModel(conflict));
             }
-            StatusMessage = $"{conflicts.Count} conflitti registrati.";
+            StatusMessage = Strings.Format("ConflictsCountFormat", conflicts.Count);
         }
         catch (ApiClientException ex)
         {
-            StatusMessage = $"Errore: {ex.Message}";
+            StatusMessage = Strings.Format("GenericErrorFormat", ex.Message);
         }
     }
 }

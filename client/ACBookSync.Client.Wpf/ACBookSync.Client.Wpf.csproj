@@ -12,6 +12,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <ApplicationIcon>..\..\assets\icon\acbooksync.ico</ApplicationIcon>
+    <!-- Inglese è il resx neutro/di default (Resources/Strings.resx): serve un satellite assembly
+         solo per l'italiano (Resources/Strings.it.resx). -->
+    <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

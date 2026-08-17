@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
              d:DataContext="{d:DesignInstance vm:ImportViewModel}"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:ACBookSync.Client.Desktop.Resources"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
     <UserControl.Resources>
         <HierarchicalDataTemplate DataType="{x:Type vm:ImportNodeViewModel}" ItemsSource="{Binding Children}">
@@ -28,19 +29,19 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Importati" FontSize="20" FontWeight="SemiBold"
+        <TextBlock Grid.Row="0" Text="{loc:Loc ImportedHeader}" FontSize="20" FontWeight="SemiBold"
                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10" />
 
         <WrapPanel Grid.Row="1" Margin="0,0,0,10">
-            <ui:Button Content="Carica da file HTML..." Appearance="Primary" Margin="0,0,8,8" Command="{Binding LoadFromFileCommand}" />
-            <ui:Button Content="Nuova cartella..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateFolderCommand}" />
-            <ui:Button Content="Nuovo preferito..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateBookmarkCommand}" />
-            <ui:Button Content="Rinomina..." Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RenameCommand}" />
-            <ui:Button Content="Elimina selezionati" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding DeleteCheckedCommand}" />
-            <ui:Button Content="Elimina duplicati" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RemoveDuplicatesCommand}" />
-            <ui:Button Content="Svuota area di lavoro" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ClearWorkspaceCommand}" />
-            <ui:Button Content="Unisci radice col server" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding MergeSelectedRootCommand}" />
-            <ui:Button Content="Sostituisci sul server" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ReplaceSelectedRootCommand}" />
+            <ui:Button Content="{loc:Loc LoadFromFileButton}" Appearance="Primary" Margin="0,0,8,8" Command="{Binding LoadFromFileCommand}" />
+            <ui:Button Content="{loc:Loc NewFolderMenu}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateFolderCommand}" />
+            <ui:Button Content="{loc:Loc NewBookmarkMenu}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding CreateBookmarkCommand}" />
+            <ui:Button Content="{loc:Loc RenameMenu}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RenameCommand}" />
+            <ui:Button Content="{loc:Loc DeleteSelectedButton}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding DeleteCheckedCommand}" />
+            <ui:Button Content="{loc:Loc DeleteDuplicatesButton}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding RemoveDuplicatesCommand}" />
+            <ui:Button Content="{loc:Loc ClearWorkspaceButton}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ClearWorkspaceCommand}" />
+            <ui:Button Content="{loc:Loc MergeRootButton}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding MergeSelectedRootCommand}" />
+            <ui:Button Content="{loc:Loc ReplaceRootButton}" Appearance="Secondary" Margin="0,0,8,8" Command="{Binding ReplaceSelectedRootCommand}" />
         </WrapPanel>
 
         <TextBlock Grid.Row="2" Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}"

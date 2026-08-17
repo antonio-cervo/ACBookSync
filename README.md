@@ -397,6 +397,11 @@ Produces `client/publish/win-x64/ACBookSync.Client.Wpf.exe` (~160 MB, includes t
 Settings stay in `%AppData%\ACBookSync\client-settings.json`: replacing the exe with a newer
 version requires no reconfiguration. Folder not versioned (`.gitignore`).
 
+> Note: the client is localized (English/Italian, auto-detected from the Windows region at first
+> launch, overridable from the in-app language switcher). Satellite resource assemblies aren't
+> bundled into a single-file publish by default, so the exe is accompanied by an `it\` subfolder
+> (`ACBookSync.Client.Wpf.resources.dll`) — copy it alongside the exe when distributing.
+
 ## Next steps
 
 Publishing/distributing the extensions (Chrome Web Store, Firefox AMO) is out of scope for now.

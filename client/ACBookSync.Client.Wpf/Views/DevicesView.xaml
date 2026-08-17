@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
              d:DataContext="{d:DesignInstance vm:DevicesViewModel}"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:ACBookSync.Client.Desktop.Resources"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
     <UserControl.Resources>
         <Style x:Key="RowItemStyle" TargetType="ListViewItem">
@@ -39,22 +40,22 @@
 
         <Grid Grid.Row="0" Margin="0,0,0,4">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                <TextBlock Text="Device" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
+                <TextBlock Text="{loc:Loc DevicesHeader}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding LoadDevicesCommand}" ToolTip="Aggiorna">
+                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding LoadDevicesCommand}" ToolTip="{loc:Loc RefreshTooltip}">
                     <ui:SymbolIcon Symbol="ArrowSync24" />
                 </ui:Button>
-                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding RotateSelectedTokenCommand}" ToolTip="Rigenera token del device selezionato">
+                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding RotateSelectedTokenCommand}" ToolTip="{loc:Loc RotateTokenTooltip}">
                     <ui:SymbolIcon Symbol="KeyReset24" />
                 </ui:Button>
-                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding RevokeSelectedCommand}" ToolTip="Revoca il device selezionato">
+                <ui:Button Appearance="Secondary" Margin="0,0,8,0" Command="{Binding RevokeSelectedCommand}" ToolTip="{loc:Loc RevokeTooltip}">
                     <ui:SymbolIcon Symbol="PersonProhibited24" />
                 </ui:Button>
-                <ui:Button Appearance="Primary" Command="{Binding CreateDeviceCommand}" ToolTip="Nuovo device">
+                <ui:Button Appearance="Primary" Command="{Binding CreateDeviceCommand}" ToolTip="{loc:Loc NewDeviceTooltip}">
                     <StackPanel Orientation="Horizontal">
                         <ui:SymbolIcon Symbol="Add24" FontSize="16" />
-                        <TextBlock Text="Nuovo" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <TextBlock Text="{loc:Loc NewButtonLabel}" Margin="6,0,0,0" VerticalAlignment="Center" />
                     </StackPanel>
                 </ui:Button>
             </StackPanel>
@@ -81,12 +82,12 @@
                         <StackPanel Grid.Column="0">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14"
                                        Foreground="{StaticResource EntryTitleBrush}" />
-                            <TextBlock Text="{Binding CreatedAt, StringFormat='Creato: {0}'}"
+                            <TextBlock Text="{Binding CreatedAtDisplay}"
                                        Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,3,0,0" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Margin="16,0" VerticalAlignment="Center">
-                            <TextBlock Text="Ultimo sync" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                            <TextBlock Text="{loc:Loc LastSyncLabel}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                             <TextBlock Text="{Binding LastSyncAt}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="13" />
                         </StackPanel>
 

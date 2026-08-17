@@ -1,5 +1,6 @@
 using ACBookSync.Client.Desktop.Api;
 using ACBookSync.Client.Desktop.Context;
+using ACBookSync.Client.Desktop.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -48,26 +49,26 @@ public partial class ConnectionViewModel : ObservableObject
 
         if (string.IsNullOrEmpty(url))
         {
-            SetStatus("Inserisci l'URL del server", error: true);
+            SetStatus(Strings.Get("ConnectionErrorEmptyUrl"), error: true);
             return;
         }
 
         IsBusy = true;
-        SetStatus("Verifica in corso...", error: false);
+        SetStatus(Strings.Get("ConnectionTesting"), error: false);
 
         var candidate = new AcBookSyncApiClient(url, token);
         try
         {
             if (!await candidate.CheckHealthAsync())
             {
-                SetStatus("Server irraggiungibile: controlla l'URL", error: true);
+                SetStatus(Strings.Get("ConnectionErrorUnreachable"), error: true);
                 candidate.Dispose();
                 return;
             }
 
             if (string.IsNullOrEmpty(token))
             {
-                SetStatus("Server raggiungibile. Inserisci un admin token per completare il test", error: true);
+                SetStatus(Strings.Get("ConnectionErrorNoToken"), error: true);
                 candidate.Dispose();
                 return;
             }
@@ -75,16 +76,16 @@ public partial class ConnectionViewModel : ObservableObject
             await candidate.ListDevicesAsync();
 
             context.SetConnected(candidate, url, token);
-            SetStatus("Connesso", error: false);
+            SetStatus(Strings.Get("ConnectionConnected"), error: false);
         }
         catch (ApiClientException ex) when (ex.Kind == ApiErrorKind.Unauthorized)
         {
-            SetStatus("Token non valido, revocato o non admin", error: true);
+            SetStatus(Strings.Get("ConnectionErrorInvalidToken"), error: true);
             candidate.Dispose();
         }
         catch (ApiClientException ex)
         {
-            SetStatus($"Errore di connessione: {ex.Message}", error: true);
+            SetStatus(Strings.Format("ConnectionErrorFormat", ex.Message), error: true);
             candidate.Dispose();
         }
         finally

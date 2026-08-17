@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+
+  <!-- Finestra / navigazione -->
+  <data name="WindowTitle" xml:space="preserve"><value>ACBookSync — Amministrazione</value></data>
+  <data name="NavConnection" xml:space="preserve"><value>Connessione</value></data>
+  <data name="NavDevices" xml:space="preserve"><value>Device</value></data>
+  <data name="NavBookmarks" xml:space="preserve"><value>Preferiti</value></data>
+  <data name="NavImported" xml:space="preserve"><value>Importati</value></data>
+  <data name="NavConflicts" xml:space="preserve"><value>Conflitti</value></data>
+
+  <!-- Condivise / riusate tra view -->
+  <data name="RefreshTooltip" xml:space="preserve"><value>Aggiorna</value></data>
+  <data name="TitleLabel" xml:space="preserve"><value>Titolo:</value></data>
+  <data name="UrlLabel" xml:space="preserve"><value>URL:</value></data>
+  <data name="RenameDialogTitle" xml:space="preserve"><value>Rinomina</value></data>
+  <data name="NewTitleLabel" xml:space="preserve"><value>Nuovo titolo:</value></data>
+  <data name="NewFolderMenu" xml:space="preserve"><value>Nuova cartella...</value></data>
+  <data name="NewBookmarkMenu" xml:space="preserve"><value>Nuovo preferito...</value></data>
+  <data name="RenameMenu" xml:space="preserve"><value>Rinomina...</value></data>
+  <data name="NewFolderDialogTitle" xml:space="preserve"><value>Nuova cartella</value></data>
+  <data name="NewBookmarkDialogTitle" xml:space="preserve"><value>Nuovo preferito</value></data>
+  <data name="UnknownReason" xml:space="preserve"><value>motivo sconosciuto</value></data>
+  <data name="GenericErrorFormat" xml:space="preserve"><value>Errore: {0}</value></data>
+  <data name="SelectFolderFirstError" xml:space="preserve"><value>Seleziona prima una cartella (o una delle 3 radici).</value></data>
+  <data name="CannotMoveIntoDescendantError" xml:space="preserve"><value>Non puoi spostare una cartella dentro se stessa o un suo discendente.</value></data>
+  <data name="RootToolbar" xml:space="preserve"><value>Barra dei preferiti</value></data>
+  <data name="RootOther" xml:space="preserve"><value>Altri preferiti</value></data>
+  <data name="RootMobile" xml:space="preserve"><value>Preferiti da mobile</value></data>
+
+  <!-- Pulsanti dialoghi -->
+  <data name="CancelButton" xml:space="preserve"><value>Annulla</value></data>
+  <data name="OkButton" xml:space="preserve"><value>OK</value></data>
+  <data name="CopyTooltip" xml:space="preserve"><value>Copia</value></data>
+  <data name="CloseButton" xml:space="preserve"><value>Chiudi</value></data>
+  <data name="ConfirmDialogDefaultTitle" xml:space="preserve"><value>Conferma</value></data>
+  <data name="ErrorDialogDefaultTitle" xml:space="preserve"><value>Errore</value></data>
+  <data name="RootPickerTitle" xml:space="preserve"><value>Radice di destinazione</value></data>
+  <data name="RootPickerLabel" xml:space="preserve"><value>Importa il contenuto del file sotto:</value></data>
+
+  <!-- Connessione -->
+  <data name="ConnectionHeader" xml:space="preserve"><value>Connessione</value></data>
+  <data name="ServerUrlLabel" xml:space="preserve"><value>URL del server</value></data>
+  <data name="AdminTokenLabel" xml:space="preserve"><value>Admin token</value></data>
+  <data name="TestConnectionButton" xml:space="preserve"><value>Testa connessione</value></data>
+  <data name="ConnectionErrorEmptyUrl" xml:space="preserve"><value>Inserisci l'URL del server</value></data>
+  <data name="ConnectionTesting" xml:space="preserve"><value>Verifica in corso...</value></data>
+  <data name="ConnectionErrorUnreachable" xml:space="preserve"><value>Server irraggiungibile: controlla l'URL</value></data>
+  <data name="ConnectionErrorNoToken" xml:space="preserve"><value>Server raggiungibile. Inserisci un admin token per completare il test</value></data>
+  <data name="ConnectionConnected" xml:space="preserve"><value>Connesso</value></data>
+  <data name="ConnectionErrorInvalidToken" xml:space="preserve"><value>Token non valido, revocato o non admin</value></data>
+  <data name="ConnectionErrorFormat" xml:space="preserve"><value>Errore di connessione: {0}</value></data>
+
+  <!-- Device -->
+  <data name="DevicesHeader" xml:space="preserve"><value>Device</value></data>
+  <data name="RotateTokenTooltip" xml:space="preserve"><value>Rigenera token del device selezionato</value></data>
+  <data name="RevokeTooltip" xml:space="preserve"><value>Revoca il device selezionato</value></data>
+  <data name="NewDeviceTooltip" xml:space="preserve"><value>Nuovo device</value></data>
+  <data name="NewButtonLabel" xml:space="preserve"><value>Nuovo</value></data>
+  <data name="DeviceCreatedFormat" xml:space="preserve"><value>Creato: {0}</value></data>
+  <data name="LastSyncLabel" xml:space="preserve"><value>Ultimo sync</value></data>
+  <data name="DevicesCountFormat" xml:space="preserve"><value>{0} device totali.</value></data>
+  <data name="NewDeviceDialogTitle" xml:space="preserve"><value>Nuovo device</value></data>
+  <data name="NewDeviceNameLabel" xml:space="preserve"><value>Nome device (es. laptop-lavoro-chrome):</value></data>
+  <data name="DeviceCreatedDialogTitle" xml:space="preserve"><value>Device creato</value></data>
+  <data name="TokenForDeviceFormat" xml:space="preserve"><value>Token per "{0}" (salvalo ora, non sarà più recuperabile):</value></data>
+  <data name="RevokeConfirmFormat" xml:space="preserve"><value>Revocare l'accesso del device "{0}"? Non potrà più sincronizzare finché non gli assegni un nuovo token.</value></data>
+  <data name="RotateConfirmFormat" xml:space="preserve"><value>Il token attuale di "{0}" smetterà di funzionare immediatamente. Continuare?</value></data>
+  <data name="TokenRotatedDialogTitle" xml:space="preserve"><value>Token rigenerato</value></data>
+  <data name="NewTokenForDeviceFormat" xml:space="preserve"><value>Nuovo token per "{0}" (salvalo ora, non sarà più recuperabile):</value></data>
+  <data name="DeviceLastSyncNever" xml:space="preserve"><value>mai</value></data>
+  <data name="DeviceStatusRevoked" xml:space="preserve"><value>revocato</value></data>
+  <data name="DeviceStatusAdmin" xml:space="preserve"><value>admin</value></data>
+  <data name="DeviceStatusActive" xml:space="preserve"><value>attivo</value></data>
+
+  <!-- Preferiti -->
+  <data name="BookmarksHeader" xml:space="preserve"><value>Preferiti</value></data>
+  <data name="ReloadAllTooltip" xml:space="preserve"><value>Aggiorna tutto</value></data>
+  <data name="DeleteMenu" xml:space="preserve"><value>Elimina</value></data>
+  <data name="LoadingStatus" xml:space="preserve"><value>Caricamento...</value></data>
+  <data name="NodesLoadedFormat" xml:space="preserve"><value>{0} nodi caricati.</value></data>
+  <data name="OnlyInsideFolderError" xml:space="preserve"><value>Puoi aggiungere elementi solo dentro una cartella.</value></data>
+  <data name="CreateRejectedFormat" xml:space="preserve"><value>Creazione rifiutata dal server: {0}</value></data>
+  <data name="UpdateRejectedFormat" xml:space="preserve"><value>Modifica rifiutata dal server: {0}</value></data>
+  <data name="DeleteWithChildrenConfirmFormat" xml:space="preserve"><value>"{0}" contiene altri elementi: verranno eliminati anch'essi. Continuare?</value></data>
+  <data name="DeleteConfirmFormat" xml:space="preserve"><value>Eliminare "{0}"?</value></data>
+  <data name="DeleteRejectedFormat" xml:space="preserve"><value>Eliminazione rifiutata dal server: {0}</value></data>
+  <data name="RootsCannotMoveError" xml:space="preserve"><value>Le 3 radici non possono essere spostate.</value></data>
+  <data name="MoveRejectedFormat" xml:space="preserve"><value>Spostamento rifiutato dal server: {0}</value></data>
+
+  <!-- Importati -->
+  <data name="ImportedHeader" xml:space="preserve"><value>Importati</value></data>
+  <data name="LoadFromFileButton" xml:space="preserve"><value>Carica da file HTML...</value></data>
+  <data name="DeleteSelectedButton" xml:space="preserve"><value>Elimina selezionati</value></data>
+  <data name="DeleteDuplicatesButton" xml:space="preserve"><value>Elimina duplicati</value></data>
+  <data name="ClearWorkspaceButton" xml:space="preserve"><value>Svuota area di lavoro</value></data>
+  <data name="MergeRootButton" xml:space="preserve"><value>Unisci radice col server</value></data>
+  <data name="ReplaceRootButton" xml:space="preserve"><value>Sostituisci sul server</value></data>
+  <data name="WorkspaceNodesFormat" xml:space="preserve"><value>{0} nodi nell'area di lavoro.</value></data>
+  <data name="HtmlFileFilter" xml:space="preserve"><value>File HTML (*.html;*.htm)|*.html;*.htm|Tutti i file (*.*)|*.*</value></data>
+  <data name="ParseFileErrorFormat" xml:space="preserve"><value>Impossibile leggere/interpretare il file: {0}</value></data>
+  <data name="ImportedCountFormat" xml:space="preserve"><value>Importati {0} elementi di primo livello sotto "{1}".</value></data>
+  <data name="NoSelectionError" xml:space="preserve"><value>Nessun elemento selezionato (spunta le checkbox dei nodi da eliminare).</value></data>
+  <data name="DeleteCheckedConfirmFormat" xml:space="preserve"><value>Eliminare {0} elemento/i selezionato/i (e il loro eventuale contenuto) dall'area di lavoro?</value></data>
+  <data name="ItemsDeletedFormat" xml:space="preserve"><value>{0} elemento/i eliminato/i.</value></data>
+  <data name="ClearWorkspaceConfirm" xml:space="preserve"><value>Svuotare l'intera area di lavoro? Le modifiche non ancora unite/sostituite sul server andranno perse.</value></data>
+  <data name="DuplicatesRemovedFormat" xml:space="preserve"><value>Rimossi {0} preferiti duplicati (stesso titolo+url nella stessa cartella).</value></data>
+  <data name="NoDuplicatesFound" xml:space="preserve"><value>Nessun duplicato trovato.</value></data>
+  <data name="MergingStatus" xml:space="preserve"><value>Merge in corso...</value></data>
+  <data name="MergeCompleteStatus" xml:space="preserve"><value>Merge completato.</value></data>
+  <data name="ReplacingStatus" xml:space="preserve"><value>Sostituzione in corso...</value></data>
+  <data name="ReplaceCompleteStatus" xml:space="preserve"><value>Sostituzione completata.</value></data>
+  <data name="ReplaceCancelledStatus" xml:space="preserve"><value>Sostituzione annullata (conferma non corrispondente).</value></data>
+  <data name="SelectRootError" xml:space="preserve"><value>Seleziona una delle 3 radici (Barra dei preferiti / Altri preferiti / Preferiti da mobile), non un suo contenuto: la checkbox serve solo per "Elimina selezionati", è un'azione diversa dalla selezione.</value></data>
+  <data name="EmptyWorkspaceForRootError" xml:space="preserve"><value>L'area di lavoro per questa radice è vuota.</value></data>
+  <data name="MergeConfirmFormat" xml:space="preserve"><value>Caricare sul server, sotto "{0}", tutti gli elementi dell'area di lavoro non già presenti (per titolo e url)? Nessun elemento esistente sul server verrà toccato.</value></data>
+  <data name="ReplaceConfirmWarningFormat" xml:space="preserve"><value>ATTENZIONE: tutti i preferiti attualmente sul server sotto "{0}" verranno CANCELLATI e sostituiti con il contenuto di quest'area di lavoro ({1} elementi di primo livello). L'operazione non è annullabile dall'interfaccia. Continuare?</value></data>
+  <data name="ReplaceConfirmDialogTitle" xml:space="preserve"><value>Conferma sostituzione</value></data>
+  <data name="ReplaceConfirmLabelFormat" xml:space="preserve"><value>Digita {0} per confermare:</value></data>
+  <data name="ReplaceConfirmationWord" xml:space="preserve"><value>SOSTITUISCI</value></data>
+
+  <!-- Conflitti -->
+  <data name="ConflictsHeader" xml:space="preserve"><value>Conflitti</value></data>
+  <data name="ColumnNode" xml:space="preserve"><value>Nodo</value></data>
+  <data name="ColumnType" xml:space="preserve"><value>Tipo</value></data>
+  <data name="ColumnParentA" xml:space="preserve"><value>Parent A</value></data>
+  <data name="ColumnParentB" xml:space="preserve"><value>Parent B</value></data>
+  <data name="ColumnWinner" xml:space="preserve"><value>Vincitore</value></data>
+  <data name="ColumnDetected" xml:space="preserve"><value>Rilevato</value></data>
+  <data name="ConflictsCountFormat" xml:space="preserve"><value>{0} conflitti registrati.</value></data>
+  <data name="ConflictTypeMoveConflict" xml:space="preserve"><value>Conflitto di spostamento</value></data>
+
+  <!-- Client API -->
+  <data name="ApiErrorNetwork" xml:space="preserve"><value>Impossibile raggiungere il server</value></data>
+  <data name="ApiErrorUnauthorized" xml:space="preserve"><value>Token non valido o revocato</value></data>
+  <data name="ApiErrorHttpFormat" xml:space="preserve"><value>Errore HTTP {0}</value></data>
+  <data name="ApiErrorInvalidResponse" xml:space="preserve"><value>Risposta del server non valida</value></data>
+
+  <!-- Parser import -->
+  <data name="UnsupportedBookmarkTypeFormat" xml:space="preserve"><value>Tipo di elemento bookmark non gestito: {0}</value></data>
+</root>

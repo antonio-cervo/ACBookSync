@@ -1,4 +1,5 @@
 using ACBookSync.Client.Desktop.Api;
+using ACBookSync.Client.Desktop.Resources;
 
 namespace ACBookSync.Client.Desktop.ViewModels;
 
@@ -11,9 +12,10 @@ public class DeviceRowViewModel(DeviceInfo info)
 
     public bool IsAdmin { get; } = info.IsAdmin;
 
-    public string CreatedAt { get; } = info.CreatedAt.LocalDateTime.ToString("g");
+    public string CreatedAtDisplay { get; } = Strings.Format("DeviceCreatedFormat", info.CreatedAt.LocalDateTime.ToString("g"));
 
-    public string LastSyncAt { get; } = info.LastSyncAt?.LocalDateTime.ToString("g") ?? "mai";
+    public string LastSyncAt { get; } = info.LastSyncAt?.LocalDateTime.ToString("g") ?? Strings.Get("DeviceLastSyncNever");
 
-    public string Status { get; } = info.IsRevoked ? "revocato" : info.IsAdmin ? "admin" : "attivo";
+    public string Status { get; } =
+        info.IsRevoked ? Strings.Get("DeviceStatusRevoked") : info.IsAdmin ? Strings.Get("DeviceStatusAdmin") : Strings.Get("DeviceStatusActive");
 }

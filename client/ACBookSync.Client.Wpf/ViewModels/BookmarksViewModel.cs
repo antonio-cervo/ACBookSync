@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ACBookSync.Client.Desktop.Api;
 using ACBookSync.Client.Desktop.Context;
 using ACBookSync.Client.Desktop.Dialogs;
+using ACBookSync.Client.Desktop.Resources;
 using ACBookSync.Client.Desktop.Sync;
 using ACBookSync.Core.Data;
 using ACBookSync.Core.Dtos;
@@ -23,9 +24,9 @@ public partial class BookmarksViewModel : ObservableObject
 {
     private static readonly (Guid Guid, string Title)[] RootDefs =
     [
-        (WellKnownGuids.Toolbar, "Barra dei preferiti"),
-        (WellKnownGuids.Other, "Altri preferiti"),
-        (WellKnownGuids.Mobile, "Preferiti da mobile"),
+        (WellKnownGuids.Toolbar, Strings.Get("RootToolbar")),
+        (WellKnownGuids.Other, Strings.Get("RootOther")),
+        (WellKnownGuids.Mobile, Strings.Get("RootMobile")),
     ];
 
     private readonly ClientContext context;
@@ -53,17 +54,17 @@ public partial class BookmarksViewModel : ObservableObject
             return;
         }
 
-        StatusMessage = "Caricamento...";
+        StatusMessage = Strings.Get("LoadingStatus");
         try
         {
             var changes = await client.PullAllChangesAsync();
             snapshot = ChangelogFold.FoldToSnapshot(changes);
             RebuildTree();
-            StatusMessage = $"{snapshot.Count} nodi caricati.";
+            StatusMessage = Strings.Format("NodesLoadedFormat", snapshot.Count);
         }
         catch (ApiClientException ex)
         {
-            StatusMessage = $"Errore: {ex.Message}";
+            StatusMessage = Strings.Format("GenericErrorFormat", ex.Message);
         }
     }
 
@@ -106,17 +107,18 @@ public partial class BookmarksViewModel : ObservableObject
     {
         if (context.Client is not { } client || SelectedNode is not { } parentVm)
         {
-            DialogService.ShowError("Seleziona prima una cartella (o una delle 3 radici).");
+            DialogService.ShowError(Strings.Get("SelectFolderFirstError"));
             return;
         }
 
         if (!parentVm.IsWellKnownRoot && !parentVm.IsFolder)
         {
-            DialogService.ShowError("Puoi aggiungere elementi solo dentro una cartella.");
+            DialogService.ShowError(Strings.Get("OnlyInsideFolderError"));
             return;
         }
 
-        var title = DialogService.ShowTextInput(nodeType == NodeType.Folder ? "Nuova cartella" : "Nuovo preferito", "Titolo:");
+        var title = DialogService.ShowTextInput(
+            Strings.Get(nodeType == NodeType.Folder ? "NewFolderDialogTitle" : "NewBookmarkDialogTitle"), Strings.Get("TitleLabel"));
         if (string.IsNullOrWhiteSpace(title))
         {
             return;
@@ -125,7 +127,7 @@ public partial class BookmarksViewModel : ObservableObject
         string? url = null;
         if (nodeType == NodeType.Bookmark)
         {
-            url = DialogService.ShowTextInput("Nuovo preferito", "URL:");
+            url = DialogService.ShowTextInput(Strings.Get("NewBookmarkDialogTitle"), Strings.Get("UrlLabel"));
             if (string.IsNullOrWhiteSpace(url))
             {
                 return;
@@ -152,7 +154,7 @@ public partial class BookmarksViewModel : ObservableObject
             var ack = await client.PushChangeAsync(change);
             if (ack.Status == AckStatus.Rejected || ack.AssignedGuid is not { } assignedGuid)
             {
-                DialogService.ShowError($"Creazione rifiutata dal server: {ack.RejectReason ?? "motivo sconosciuto"}");
+                DialogService.ShowError(Strings.Format("CreateRejectedFormat", ack.RejectReason ?? Strings.Get("UnknownReason")));
                 return;
             }
 
@@ -181,7 +183,7 @@ public partial class BookmarksViewModel : ObservableObject
             return;
         }
 
-        var newTitle = DialogService.ShowTextInput("Rinomina", "Nuovo titolo:");
+        var newTitle = DialogService.ShowTextInput(Strings.Get("RenameDialogTitle"), Strings.Get("NewTitleLabel"));
         if (string.IsNullOrWhiteSpace(newTitle))
         {
             return;
@@ -200,7 +202,7 @@ public partial class BookmarksViewModel : ObservableObject
             var ack = await client.PushChangeAsync(change);
             if (ack.Status == AckStatus.Rejected)
             {
-                DialogService.ShowError($"Modifica rifiutata dal server: {ack.RejectReason ?? "motivo sconosciuto"}");
+                DialogService.ShowError(Strings.Format("UpdateRejectedFormat", ack.RejectReason ?? Strings.Get("UnknownReason")));
                 return;
             }
 
@@ -228,8 +230,8 @@ public partial class BookmarksViewModel : ObservableObject
 
         var hasChildren = snapshot.Values.Any(n => n.ParentGuid == nodeVm.Guid);
         var message = hasChildren
-            ? $"\"{node.Title}\" contiene altri elementi: verranno eliminati anch'essi. Continuare?"
-            : $"Eliminare \"{node.Title}\"?";
+            ? Strings.Format("DeleteWithChildrenConfirmFormat", node.Title)
+            : Strings.Format("DeleteConfirmFormat", node.Title);
 
         if (!DialogService.Confirm(message))
         {
@@ -248,7 +250,7 @@ public partial class BookmarksViewModel : ObservableObject
             var ack = await client.PushChangeAsync(change);
             if (ack.Status == AckStatus.Rejected)
             {
-                DialogService.ShowError($"Eliminazione rifiutata dal server: {ack.RejectReason ?? "motivo sconosciuto"}");
+                DialogService.ShowError(Strings.Format("DeleteRejectedFormat", ack.RejectReason ?? Strings.Get("UnknownReason")));
                 return;
             }
 
@@ -303,7 +305,7 @@ public partial class BookmarksViewModel : ObservableObject
 
         if (draggedVm.IsWellKnownRoot)
         {
-            DialogService.ShowError("Le 3 radici non possono essere spostate.");
+            DialogService.ShowError(Strings.Get("RootsCannotMoveError"));
             return;
         }
 
@@ -316,7 +318,7 @@ public partial class BookmarksViewModel : ObservableObject
         {
             if (IsDescendantOf(targetVm.Guid, draggedVm.Guid))
             {
-                DialogService.ShowError("Non puoi spostare una cartella dentro se stessa o un suo discendente.");
+                DialogService.ShowError(Strings.Get("CannotMoveIntoDescendantError"));
                 return;
             }
         }
@@ -358,7 +360,7 @@ public partial class BookmarksViewModel : ObservableObject
             var ack = await client.PushChangeAsync(change);
             if (ack.Status == AckStatus.Rejected)
             {
-                DialogService.ShowError($"Spostamento rifiutato dal server: {ack.RejectReason ?? "motivo sconosciuto"}");
+                DialogService.ShowError(Strings.Format("MoveRejectedFormat", ack.RejectReason ?? Strings.Get("UnknownReason")));
                 return;
             }
 

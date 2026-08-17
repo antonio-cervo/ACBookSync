@@ -15,6 +15,11 @@ public class ClientSettings
 
     public string AdminToken { get; set; } = "";
 
+    /// <summary>"en"/"it" dopo una scelta esplicita dell'utente; null/vuoto finché non sceglie mai,
+    /// nel qual caso la cultura viene ri-rilevata dalla regione di Windows a ogni avvio (vedi
+    /// <see cref="LanguageResolver"/>).</summary>
+    public string? Language { get; set; }
+
     private static string SettingsPath =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ACBookSync", "client-settings.json");
 

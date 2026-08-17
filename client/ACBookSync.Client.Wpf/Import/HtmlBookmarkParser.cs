@@ -1,3 +1,4 @@
+using ACBookSync.Client.Desktop.Resources;
 using BookmarksManager;
 
 namespace ACBookSync.Client.Desktop.Import;
@@ -52,7 +53,7 @@ public static class HtmlBookmarkParser
             {
                 BookmarkFolder subFolder => Convert(subFolder),
                 BookmarkLink link => new ImportedNode { Title = link.Title ?? "", Url = link.Url ?? "" },
-                _ => throw new NotSupportedException($"Tipo di elemento bookmark non gestito: {item.GetType()}"),
+                _ => throw new NotSupportedException(Strings.Format("UnsupportedBookmarkTypeFormat", item.GetType())),
             });
         }
 

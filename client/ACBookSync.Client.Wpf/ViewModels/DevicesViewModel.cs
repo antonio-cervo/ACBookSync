@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using ACBookSync.Client.Desktop.Api;
 using ACBookSync.Client.Desktop.Context;
 using ACBookSync.Client.Desktop.Dialogs;
+using ACBookSync.Client.Desktop.Resources;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -41,11 +42,11 @@ public partial class DevicesViewModel : ObservableObject
             {
                 Devices.Add(new DeviceRowViewModel(device));
             }
-            StatusMessage = $"{devices.Count} device totali.";
+            StatusMessage = Strings.Format("DevicesCountFormat", devices.Count);
         }
         catch (ApiClientException ex)
         {
-            StatusMessage = $"Errore: {ex.Message}";
+            StatusMessage = Strings.Format("GenericErrorFormat", ex.Message);
         }
     }
 
@@ -57,7 +58,7 @@ public partial class DevicesViewModel : ObservableObject
             return;
         }
 
-        var name = DialogService.ShowTextInput("Nuovo device", "Nome device (es. laptop-lavoro-chrome):");
+        var name = DialogService.ShowTextInput(Strings.Get("NewDeviceDialogTitle"), Strings.Get("NewDeviceNameLabel"));
         if (string.IsNullOrWhiteSpace(name))
         {
             return;
@@ -67,8 +68,8 @@ public partial class DevicesViewModel : ObservableObject
         {
             var created = await client.CreateDeviceAsync(name);
             DialogService.ShowTokenOnce(
-                "Device creato",
-                $"Token per \"{created.Name}\" (salvalo ora, non sarà più recuperabile):",
+                Strings.Get("DeviceCreatedDialogTitle"),
+                Strings.Format("TokenForDeviceFormat", created.Name),
                 created.Token);
             await LoadDevicesAsync();
         }
@@ -86,7 +87,7 @@ public partial class DevicesViewModel : ObservableObject
             return;
         }
 
-        if (!DialogService.Confirm($"Revocare l'accesso del device \"{row.Name}\"? Non potrà più sincronizzare finché non gli assegni un nuovo token."))
+        if (!DialogService.Confirm(Strings.Format("RevokeConfirmFormat", row.Name)))
         {
             return;
         }
@@ -115,7 +116,7 @@ public partial class DevicesViewModel : ObservableObject
         // token con cui questo stesso client è connesso in questo momento.
         var isSelf = row.IsAdmin;
 
-        if (!DialogService.Confirm($"Il token attuale di \"{row.Name}\" smetterà di funzionare immediatamente. Continuare?"))
+        if (!DialogService.Confirm(Strings.Format("RotateConfirmFormat", row.Name)))
         {
             return;
         }
@@ -129,7 +130,7 @@ public partial class DevicesViewModel : ObservableObject
                 context.UpdateToken(newToken);
             }
 
-            DialogService.ShowTokenOnce("Token rigenerato", $"Nuovo token per \"{row.Name}\" (salvalo ora, non sarà più recuperabile):", newToken);
+            DialogService.ShowTokenOnce(Strings.Get("TokenRotatedDialogTitle"), Strings.Format("NewTokenForDeviceFormat", row.Name), newToken);
             await LoadDevicesAsync();
         }
         catch (ApiClientException ex)

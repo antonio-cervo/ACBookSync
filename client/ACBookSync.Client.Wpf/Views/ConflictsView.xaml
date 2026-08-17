@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
              d:DataContext="{d:DesignInstance vm:ConflictsViewModel}"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:ACBookSync.Client.Desktop.Resources"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
     <UserControl.Resources>
         <Style x:Key="RowItemStyle" TargetType="ListViewItem">
@@ -45,9 +46,9 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,4">
-            <TextBlock Text="Conflitti" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+            <TextBlock Text="{loc:Loc ConflictsHeader}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
                        HorizontalAlignment="Left" />
-            <ui:Button Appearance="Secondary" HorizontalAlignment="Right" Command="{Binding LoadConflictsCommand}" ToolTip="Aggiorna">
+            <ui:Button Appearance="Secondary" HorizontalAlignment="Right" Command="{Binding LoadConflictsCommand}" ToolTip="{loc:Loc RefreshTooltip}">
                 <ui:SymbolIcon Symbol="ArrowSync24" />
             </ui:Button>
         </Grid>
@@ -73,33 +74,33 @@
                         </Grid.ColumnDefinitions>
 
                         <StackPanel Grid.Column="0">
-                            <TextBlock Text="Nodo" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnNode}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding NodeGuid}" Style="{StaticResource FieldValueStyle}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="1" Margin="16,0">
-                            <TextBlock Text="Tipo" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnType}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding ConflictType}" Style="{StaticResource FieldValueStyle}" FontFamily="Segoe UI" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Margin="0,0,16,0">
-                            <TextBlock Text="Parent A" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnParentA}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding CompetingParentGuidA}" Style="{StaticResource FieldValueStyle}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="3" Margin="0,0,16,0">
-                            <TextBlock Text="Parent B" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnParentB}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding CompetingParentGuidB}" Style="{StaticResource FieldValueStyle}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="4" Margin="0,0,16,0">
-                            <TextBlock Text="Vincitore" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnWinner}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding WinningParentGuid}" Style="{StaticResource FieldValueStyle}"
                                        Foreground="{StaticResource EntryTitleBrush}" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="5">
-                            <TextBlock Text="Rilevato" Style="{StaticResource FieldLabelStyle}" />
+                            <TextBlock Text="{loc:Loc ColumnDetected}" Style="{StaticResource FieldLabelStyle}" />
                             <TextBlock Text="{Binding DetectedAt}" Style="{StaticResource FieldValueStyle}" />
                         </StackPanel>
                     </Grid>

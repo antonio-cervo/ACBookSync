@@ -5,6 +5,7 @@
              xmlns:vm="clr-namespace:ACBookSync.Client.Desktop.ViewModels"
              d:DataContext="{d:DesignInstance vm:BookmarksViewModel}"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:loc="clr-namespace:ACBookSync.Client.Desktop.Resources"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" mc:Ignorable="d">
     <UserControl.Resources>
         <HierarchicalDataTemplate DataType="{x:Type vm:BookmarkNodeViewModel}" ItemsSource="{Binding Children}">
@@ -26,12 +27,12 @@
         </Grid.RowDefinitions>
 
         <Grid Grid.Row="0" Margin="0,0,0,4">
-            <TextBlock Text="Preferiti" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
+            <TextBlock Text="{loc:Loc BookmarksHeader}" FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"
                        HorizontalAlignment="Left" />
-            <ui:Button Appearance="Secondary" HorizontalAlignment="Right" Command="{Binding ReloadCommand}" ToolTip="Aggiorna tutto">
+            <ui:Button Appearance="Secondary" HorizontalAlignment="Right" Command="{Binding ReloadCommand}" ToolTip="{loc:Loc ReloadAllTooltip}">
                 <StackPanel Orientation="Horizontal">
                     <ui:SymbolIcon Symbol="ArrowSync24" FontSize="16" />
-                    <TextBlock Text="Aggiorna tutto" Margin="6,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{loc:Loc ReloadAllTooltip}" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </ui:Button>
         </Grid>
@@ -52,23 +53,23 @@
                   MouseRightButtonUp="Tree_MouseRightButtonUp">
             <TreeView.ContextMenu>
                 <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                    <MenuItem Header="Nuovo preferito..." Command="{Binding CreateBookmarkCommand}">
+                    <MenuItem Header="{loc:Loc NewBookmarkMenu}" Command="{Binding CreateBookmarkCommand}">
                         <MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Bookmark24" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Nuova cartella..." Command="{Binding CreateFolderCommand}">
+                    <MenuItem Header="{loc:Loc NewFolderMenu}" Command="{Binding CreateFolderCommand}">
                         <MenuItem.Icon>
                             <ui:SymbolIcon Symbol="FolderAdd24" />
                         </MenuItem.Icon>
                     </MenuItem>
                     <Separator />
-                    <MenuItem Header="Rinomina..." Command="{Binding RenameCommand}">
+                    <MenuItem Header="{loc:Loc RenameMenu}" Command="{Binding RenameCommand}">
                         <MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Edit24" />
                         </MenuItem.Icon>
                     </MenuItem>
-                    <MenuItem Header="Elimina" Command="{Binding DeleteCommand}">
+                    <MenuItem Header="{loc:Loc DeleteMenu}" Command="{Binding DeleteCommand}">
                         <MenuItem.Icon>
                             <ui:SymbolIcon Symbol="Delete24" />
                         </MenuItem.Icon>
