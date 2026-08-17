@@ -1,403 +1,408 @@
+*[Leggi questo README in italiano](README.it.md)*
+
 # ACBookSync
 
-Sistema di sincronizzazione bidirezionale dei preferiti (bookmark) tra browser, self-hosted.
+Self-hosted, bidirectional bookmark sync system between browsers.
 
-Monorepo composto da 3 componenti:
+Monorepo made of 3 components:
 
-- **server/** — ASP.NET Core (.NET 8), API minimal, EF Core + SQLite, deployabile via Docker.
-- **extension/** — WebExtension Chrome/Brave/Firefox.
-- **client/** — Client desktop WinForms per amministrazione completa (device, token, preferiti).
+- **server/** — ASP.NET Core (.NET 8), minimal API, EF Core + SQLite, deployable via Docker.
+- **extension/** — WebExtension for Chrome/Brave/Firefox.
+- **client/** — WPF (WPF-UI + MVVM) desktop client for full administration (devices, tokens, bookmarks).
 
-Stato attuale: **Fasi 1-4 completate** (server, estensioni Chrome/Brave/Firefox, client WinForms).
+Current status: **Phases 1-4 completed** (server, Chrome/Brave/Firefox extensions, WPF client).
 
-## Struttura
+## Structure
 
 ```
 ACBookSync.slnx
 server/
-  ACBookSync.Core/            entità EF Core, DbContext, migrazioni, servizi di dominio
-  ACBookSync.Server/          host ASP.NET Core (minimal API, auth bearer, Dockerfile, wwwroot/admin.html)
-  ACBookSync.Server.Tests/    test xUnit sulla logica di merge/conflitti
-extension/                    WebExtension Chrome/Brave/Firefox (TypeScript + esbuild)
+  ACBookSync.Core/            EF Core entities, DbContext, migrations, domain services
+  ACBookSync.Server/          ASP.NET Core host (minimal API, bearer auth, Dockerfile, wwwroot/admin.html)
+  ACBookSync.Server.Tests/    xUnit tests for merge/conflict logic
+extension/                    WebExtension for Chrome/Brave/Firefox (TypeScript + esbuild)
 client/
-  ACBookSync.Client.WinForms/        client desktop di amministrazione
-  ACBookSync.Client.WinForms.Tests/  test xUnit sulla logica pura (fold del changelog)
+  ACBookSync.Client.Wpf/        desktop admin client (WPF-UI + MVVM)
+  ACBookSync.Client.Wpf.Tests/  xUnit tests for pure logic (changelog fold)
 docker-compose.yml
 ```
 
-> Nota: il file di solution è `ACBookSync.slnx` (nuovo formato XML supportato da .NET SDK 9/10 e
-> Visual Studio 2022 17.10+), non `.sln` classico. Funziona in modo identico con `dotnet build`,
-> `dotnet test` e nell'IDE.
+> Note: the solution file is `ACBookSync.slnx` (the new XML format supported by .NET SDK 9/10 and
+> Visual Studio 2022 17.10+), not a classic `.sln`. Works identically with `dotnet build`,
+> `dotnet test` and in the IDE.
 
-## Build e test locali
+## Local build and tests
 
 ```bash
 dotnet build ACBookSync.slnx
 dotnet test server/ACBookSync.Server.Tests/ACBookSync.Server.Tests.csproj
 ```
 
-20 test coprono: last-write-wins, conflitto update-vs-delete (resuscita), conflitto di move tra due
-device (con log conflitti), auto-restore di una cartella eliminata quando le si aggiungono nuovi
-figli altrove, idempotenza su `ClientChangeId` ripetuto, indice frazionario senza update a cascata
-sui fratelli.
+20 tests cover: last-write-wins, update-vs-delete conflict (resurrection), move conflict between two
+devices (with conflict log), auto-restore of a deleted folder when new children are added to it
+elsewhere, idempotency on a repeated `ClientChangeId`, fractional indexing without cascading updates
+to siblings.
 
-## Esecuzione locale (senza Docker)
+## Running locally (without Docker)
 
 ```bash
 cd server/ACBookSync.Server
-ACBOOKSYNC_ADMIN_SEED_TOKEN="scegli-un-token-admin-lungo-e-casuale" dotnet run
+ACBOOKSYNC_ADMIN_SEED_TOKEN="pick-a-long-random-admin-token" dotnet run
 ```
 
-Al primo avvio viene creato il device admin con il token indicato nella variabile d'ambiente
-(solo se non esiste già un admin — riavvii successivi non lo sovrascrivono). Il DB SQLite viene
-creato come `acbooksync.db` nella cartella corrente (vedi `ConnectionStrings:Default` in
+On first startup the admin device is created with the token given in the environment variable
+(only if an admin doesn't already exist — later restarts don't overwrite it). The SQLite DB is
+created as `acbooksync.db` in the current folder (see `ConnectionStrings:Default` in
 `appsettings.json`).
 
-## Esecuzione con Docker Compose
+## Running with Docker Compose
 
 ```bash
-export ACBOOKSYNC_ADMIN_SEED_TOKEN="scegli-un-token-admin-lungo-e-casuale"
+export ACBOOKSYNC_ADMIN_SEED_TOKEN="pick-a-long-random-admin-token"
 docker compose up --build
 ```
 
-> Verificato: build dell'immagine, avvio del container, healthcheck (`docker ps` → stato
-> `healthy`), creazione device tramite l'API containerizzata e persistenza del DB SQLite dopo
-> un `docker compose down && docker compose up` (ricreazione completa del container).
-> Nota tecnica: il `.dockerignore` che esclude `bin/`/`obj/` dev'essere dentro `server/`, perché
-> il contesto di build è `./server` (non la root del repo) — Docker cerca il `.dockerignore`
-> relativo al contesto, non al Dockerfile.
+> Verified: image build, container startup, healthcheck (`docker ps` → `healthy` status),
+> device creation via the containerized API, and SQLite DB persistence across a full
+> `docker compose down && docker compose up` (full container recreation).
+> Technical note: the `.dockerignore` excluding `bin/`/`obj/` must live inside `server/`, because
+> the build context is `./server` (not the repo root) — Docker looks for the `.dockerignore`
+> relative to the context, not the Dockerfile.
 
-Il server sarà raggiungibile su `http://localhost:5580`. Il DB SQLite persiste nel percorso indicato
-nel volume di `docker-compose.yml` (volume montato), quindi sopravvive alla ricreazione del
-container. Per il deployment su NAS Synology tramite Portainer, importare `docker-compose.yml`
-(build method "Repository", vedi `docs/Manuale-ACBookSync.docx`) e valorizzare la variabile
-d'ambiente `ACBOOKSYNC_ADMIN_SEED_TOKEN` nello stack.
+The server will be reachable at `http://localhost:5580`. The SQLite DB persists at the path set in
+the `docker-compose.yml` volume (mounted volume), so it survives container recreation. For
+deployment on a Synology NAS via Portainer, import `docker-compose.yml` (build method
+"Repository", see `docs/Manuale-ACBookSync.docx`) and set the `ACBOOKSYNC_ADMIN_SEED_TOKEN`
+environment variable on the stack.
 
-> **Installazione senza compilare nulla:** ad ogni push su `server/` viene pubblicata
-> un'immagine pronta su GHCR (`ghcr.io/antonio-cervo/acbooksync-server:latest`, vedi
-> `.github/workflows/docker-publish.yml`). Per un'installazione guidata su Synology con
-> Container Manager, senza build locale, segui **[docs/synology-install.md](docs/synology-install.md)**
-> (usa `deploy/synology/docker-compose.yml`, che punta all'immagine GHCR invece di compilarla).
+> **Install without building anything:** every push to `server/` publishes a ready-to-use image
+> to GHCR (`ghcr.io/antonio-cervo/acbooksync-server:latest`, see
+> `.github/workflows/docker-publish.yml`). For a guided install on Synology with Container
+> Manager, with no local build, follow **[docs/synology-install.md](docs/synology-install.md)**
+> (uses `deploy/synology/docker-compose.yml`, which points at the GHCR image instead of building it).
 
-> Nota: il volume è configurato con un percorso assoluto (`/volume1/docker/acbooksync/data`)
-> specifico per il NAS di destinazione — un bind mount relativo (`./data`) non viene creato
-> automaticamente da Docker quando lo stack è distribuito da Portainer tramite build method
-> "Repository" (fallisce con "Bind mount failed: ... does not exist"). Per testare in locale con
-> `docker compose up --build` su una macchina diversa, creare prima quella stessa cartella assoluta
-> oppure modificare temporaneamente il percorso nel proprio ambiente.
+> Note: the volume is configured with an absolute path (`/volume1/docker/acbooksync/data`)
+> specific to the target NAS — a relative bind mount (`./data`) is not created automatically by
+> Docker when the stack is deployed by Portainer via the "Repository" build method (fails with
+> "Bind mount failed: ... does not exist"). To test locally with `docker compose up --build` on a
+> different machine, either create that same absolute folder first or temporarily change the path
+> for your environment.
 
-## Sequenza di test manuale (curl)
+## Manual test sequence (curl)
 
-Sostituire l'host/porta (`http://localhost:5580` per Docker, `http://localhost:5199` o quanto
-stampato da `dotnet run` per l'esecuzione locale) e il token admin scelto sopra.
+Replace the host/port (`http://localhost:5580` for Docker, `http://localhost:5199` or whatever
+`dotnet run` prints for local execution) and the admin token chosen above.
 
 ```bash
-ADMIN="scegli-un-token-admin-lungo-e-casuale"
+ADMIN="pick-a-long-random-admin-token"
 BASE="http://localhost:5580"
 
-# 1. Health check pubblico (nessuna autenticazione)
+# 1. Public health check (no authentication)
 curl -i "$BASE/health"
 
-# 2. Endpoint protetto senza token -> atteso 401
+# 2. Protected endpoint with no token -> expected 401
 curl -i "$BASE/api/sync/changes?since=0"
 
-# 3. Creazione di un device (admin only) -> il token in chiaro è restituito solo qui
+# 3. Create a device (admin only) -> the plaintext token is only ever returned here
 curl -s -X POST "$BASE/api/admin/devices" \
   -H "Authorization: Bearer $ADMIN" -H "Content-Type: application/json" \
   -d '{"name":"test-device-1"}'
-# -> annotare "token" nella risposta come $DEVICE1_TOKEN
+# -> note "token" from the response as $DEVICE1_TOKEN
 
-# 4. Pull iniziale: le 3 radici canoniche (toolbar/other/mobile) NON compaiono qui, perché hanno
-#    Guid fissi e noti sia al server che ai client (WellKnownGuids), condivisi fuori banda.
+# 4. Initial pull: the 3 canonical roots (toolbar/other/mobile) do NOT show up here, because they
+#    have fixed Guids known to both server and clients (WellKnownGuids), shared out of band.
 curl -s "$BASE/api/sync/changes?since=0" -H "Authorization: Bearer $DEVICE1_TOKEN"
 
-# 5. Push: crea un bookmark sotto "toolbar" (guid fisso 00000000-0000-0000-0000-000000000001)
+# 5. Push: create a bookmark under "toolbar" (fixed guid 00000000-0000-0000-0000-000000000001)
 curl -s -X POST "$BASE/api/sync/changes" \
   -H "Authorization: Bearer $DEVICE1_TOKEN" -H "Content-Type: application/json" \
-  -d '{"changes":[{"operation":"Create","clientProvisionalId":"prov-1","parentGuid":"00000000-0000-0000-0000-000000000001","nodeType":"Bookmark","title":"Esempio","url":"https://example.com","clientChangeId":"11111111-1111-1111-1111-111111111111"}]}'
-# -> annotare "assignedGuid" come $NODE_GUID e "newCursor"
+  -d '{"changes":[{"operation":"Create","clientProvisionalId":"prov-1","parentGuid":"00000000-0000-0000-0000-000000000001","nodeType":"Bookmark","title":"Example","url":"https://example.com","clientChangeId":"11111111-1111-1111-1111-111111111111"}]}'
+# -> note "assignedGuid" as $NODE_GUID and "newCursor"
 
-# 6. Pull incrementale con il nuovo cursore
+# 6. Incremental pull with the new cursor
 curl -s "$BASE/api/sync/changes?since=1" -H "Authorization: Bearer $DEVICE1_TOKEN"
 
-# 7. Idempotenza: rispedire ESATTAMENTE lo stesso payload del punto 5
-#    -> atteso: status "AlreadyApplied", nessun nuovo nodo creato
+# 7. Idempotency: resend EXACTLY the same payload from step 5
+#    -> expected: "AlreadyApplied" status, no new node created
 curl -s -X POST "$BASE/api/sync/changes" \
   -H "Authorization: Bearer $DEVICE1_TOKEN" -H "Content-Type: application/json" \
-  -d '{"changes":[{"operation":"Create","clientProvisionalId":"prov-1","parentGuid":"00000000-0000-0000-0000-000000000001","nodeType":"Bookmark","title":"Esempio","url":"https://example.com","clientChangeId":"11111111-1111-1111-1111-111111111111"}]}'
+  -d '{"changes":[{"operation":"Create","clientProvisionalId":"prov-1","parentGuid":"00000000-0000-0000-0000-000000000001","nodeType":"Bookmark","title":"Example","url":"https://example.com","clientChangeId":"11111111-1111-1111-1111-111111111111"}]}'
 
-# 8. Secondo device, per simulare un conflitto di move
+# 8. Second device, to simulate a move conflict
 curl -s -X POST "$BASE/api/admin/devices" -H "Authorization: Bearer $ADMIN" -d '{"name":"test-device-2"}'
 # -> $DEVICE2_TOKEN
 
-# 9. Device2 sposta il nodo in "other" (00...02), sapendo correttamente che era in "toolbar"
+# 9. Device2 moves the node into "other" (00...02), correctly knowing it was in "toolbar"
 curl -s -X POST "$BASE/api/sync/changes" -H "Authorization: Bearer $DEVICE2_TOKEN" \
   -d "{\"changes\":[{\"operation\":\"Move\",\"nodeGuid\":\"$NODE_GUID\",\"parentGuid\":\"00000000-0000-0000-0000-000000000002\",\"clientKnownParentGuid\":\"00000000-0000-0000-0000-000000000001\",\"clientChangeId\":\"22222222-2222-2222-2222-222222222222\"}]}"
 
-# 10. Device1, ignaro dello spostamento, prova a spostare lo stesso nodo in "mobile" (00...03)
-#     dichiarando ancora "toolbar" come parent conosciuto -> atteso: conflitto rilevato e loggato,
-#     vince "mobile" (l'operazione più recente in ordine di arrivo sul server)
+# 10. Device1, unaware of the move, tries to move the same node into "mobile" (00...03) while
+#     still declaring "toolbar" as the known parent -> expected: conflict detected and logged,
+#     "mobile" wins (the operation that arrives most recently on the server)
 curl -s -X POST "$BASE/api/sync/changes" -H "Authorization: Bearer $DEVICE1_TOKEN" \
   -d "{\"changes\":[{\"operation\":\"Move\",\"nodeGuid\":\"$NODE_GUID\",\"parentGuid\":\"00000000-0000-0000-0000-000000000003\",\"clientKnownParentGuid\":\"00000000-0000-0000-0000-000000000001\",\"clientChangeId\":\"33333333-3333-3333-3333-333333333333\"}]}"
 
-# 11. Verifica del log conflitti
+# 11. Check the conflict log
 curl -s "$BASE/api/conflicts" -H "Authorization: Bearer $DEVICE1_TOKEN"
 
-# 12. Update-vs-delete: elimina il nodo, poi aggiornalo -> atteso: nodo resuscitato (isDeleted=false)
+# 12. Update-vs-delete: delete the node, then update it -> expected: node resurrected (isDeleted=false)
 curl -s -X POST "$BASE/api/sync/changes" -H "Authorization: Bearer $DEVICE1_TOKEN" \
   -d "{\"changes\":[{\"operation\":\"Delete\",\"nodeGuid\":\"$NODE_GUID\",\"clientChangeId\":\"44444444-4444-4444-4444-444444444444\"}]}"
 curl -s -X POST "$BASE/api/sync/changes" -H "Authorization: Bearer $DEVICE1_TOKEN" \
-  -d "{\"changes\":[{\"operation\":\"Update\",\"nodeGuid\":\"$NODE_GUID\",\"title\":\"Titolo modificato\",\"clientChangeId\":\"55555555-5555-5555-5555-555555555555\"}]}"
+  -d "{\"changes\":[{\"operation\":\"Update\",\"nodeGuid\":\"$NODE_GUID\",\"title\":\"Updated title\",\"clientChangeId\":\"55555555-5555-5555-5555-555555555555\"}]}"
 
-# 13. Lista device registrati (admin only)
+# 13. List registered devices (admin only)
 curl -s "$BASE/api/admin/devices" -H "Authorization: Bearer $ADMIN"
 
-# 14. Purge tombstone (admin only) — con soglia 0 giorni il nodo appena eliminato/resuscitato
-#     non c'è più (è stato ripristinato), quindi non verrà purgato; provare su un nodo eliminato
-#     e MAI più aggiornato per vedere purgedCount > 0
+# 14. Purge tombstones (admin only) — with a 0-day threshold the node just deleted/resurrected
+#     is gone (it was restored), so it won't be purged; try it on a node that was deleted and
+#     NEVER updated again to see purgedCount > 0
 curl -s -X POST "$BASE/api/maintenance/purge-tombstones?olderThanDays=90" -H "Authorization: Bearer $ADMIN"
 
-# 15. Revoca di un device e verifica che non possa più autenticarsi (atteso 401)
+# 15. Revoke a device and verify it can no longer authenticate (expected 401)
 curl -s -X POST "$BASE/api/admin/devices/<device2-id>/revoke" -H "Authorization: Bearer $ADMIN"
 curl -i "$BASE/api/sync/changes?since=0" -H "Authorization: Bearer $DEVICE2_TOKEN"
 ```
 
-Tutti gli scenari sopra sono stati verificati manualmente end-to-end durante lo sviluppo, sia in
-esecuzione locale (`dotnet run`) sia — se disponibile Docker Desktop — tramite `docker compose up`.
+All scenarios above were verified manually end-to-end during development, both running locally
+(`dotnet run`) and — where Docker Desktop was available — via `docker compose up`.
 
-## Sicurezza
+## Security
 
-- Autenticazione bearer custom: token da 256 bit generati casualmente, di cui viene persistito solo
-  l'hash SHA-256 (mai in chiaro). Il token in chiaro è visibile una sola volta, nella risposta di
-  creazione del device.
-- `/health` è l'unico endpoint pubblico; tutto il resto richiede un device autenticato
-  (`FallbackPolicy = RequireAuthenticatedUser()`), gli endpoint `/api/admin/*` e
-  `/api/maintenance/*` richiedono inoltre la policy `AdminOnly`.
-- Rate limiting nativo ASP.NET Core: 100 richieste/minuto per device (o IP) sugli endpoint di sync,
-  20/minuto sugli endpoint di gestione device.
-- Gli URL dei bookmark non vengono mai loggati a livello `Information`, solo a `Debug`.
-- CORS configurabile via `Cors:AllowedOrigins` in `appsettings.json` (da popolare con gli id delle
-  estensioni `chrome-extension://...` / `moz-extension://...` nella Fase 2).
+- Custom bearer authentication: randomly generated 256-bit tokens, of which only the SHA-256 hash
+  is persisted (never the plaintext). The plaintext token is shown exactly once, in the device
+  creation response.
+- `/health` is the only public endpoint; everything else requires an authenticated device
+  (`FallbackPolicy = RequireAuthenticatedUser()`), and the `/api/admin/*` and
+  `/api/maintenance/*` endpoints additionally require the `AdminOnly` policy.
+- Native ASP.NET Core rate limiting: 100 requests/minute per device (or IP) on sync endpoints,
+  20/minute on device management endpoints.
+- Bookmark URLs are never logged at `Information` level, only at `Debug`.
+- CORS configurable via `Cors:AllowedOrigins` in `appsettings.json` (to be populated with the
+  `chrome-extension://...` / `moz-extension://...` extension ids in Phase 2).
 
-## Fase 2 — Estensione browser Chrome/Brave (Manifest V3)
+## Phase 2 — Chrome/Brave browser extension (Manifest V3)
 
-Codice in `extension/` (TypeScript + esbuild + vitest, `webextension-polyfill`). Stato: **completa e
-verificata**, sia a livello di logica pura (42 test vitest, typecheck pulito) sia end-to-end in browser
-reale (tutti i passi della sequenza di test manuale sotto, incluso conflitto di move, alarm periodico,
-revoca permesso host e riavvio service worker con coda pendente).
+Code in `extension/` (TypeScript + esbuild + vitest, `webextension-polyfill`). Status: **complete
+and verified**, both at the pure-logic level (42 vitest tests, clean typecheck) and end-to-end in
+a real browser (all steps of the manual test sequence below, including move conflicts, the periodic
+alarm, host permission revocation, and service worker restart with a pending queue).
 
 ### Build
 
 ```bash
 cd extension
 npm install
-npm run build          # entrambi i target: produce extension/dist-chrome/ e extension/dist-firefox/
-npm run build:chrome   # solo Chrome/Brave -> extension/dist-chrome/
-npm run build:firefox  # solo Firefox -> extension/dist-firefox/
+npm run build          # both targets: produces extension/dist-chrome/ and extension/dist-firefox/
+npm run build:chrome   # Chrome/Brave only -> extension/dist-chrome/
+npm run build:firefox  # Firefox only -> extension/dist-firefox/
 npm run typecheck      # tsc --noEmit
 npm test               # vitest run
-npm run watch:chrome   # build in watch mode (Chrome) durante lo sviluppo
-npm run watch:firefox  # build in watch mode (Firefox) durante lo sviluppo
+npm run watch:chrome   # watch-mode build (Chrome) during development
+npm run watch:firefox  # watch-mode build (Firefox) during development
 ```
 
-### Caricamento in Chrome/Brave (modalità sviluppatore)
+### Loading in Chrome/Brave (developer mode)
 
 1. `npm run build:chrome` in `extension/`.
-2. Apri `chrome://extensions` (o `brave://extensions`).
-3. Attiva "Modalità sviluppatore" (in alto a destra).
-4. Clicca "Carica estensione non pacchettizzata" e seleziona la cartella `extension/dist-chrome/`.
-5. Verifica che il service worker compaia come "attivo" senza errori (clicca su "service worker"
-   per aprirne la console).
+2. Open `chrome://extensions` (or `brave://extensions`).
+3. Enable "Developer mode" (top right).
+4. Click "Load unpacked" and select the `extension/dist-chrome/` folder.
+5. Verify the service worker shows as "active" with no errors (click "service worker" to open
+   its console).
 
-### Sequenza di test manuale
+### Manual test sequence
 
-Prerequisito: server Fase 1 in esecuzione con un device già creato (vedi sezione sopra). Esempio con
-token admin `phase2-admin-token-abcde` su `http://localhost:5299` e un device `chrome-dev-test` già
-generato con il suo token.
+Prerequisite: the Phase 1 server running with a device already created (see section above).
+Example with admin token `phase2-admin-token-abcde` on `http://localhost:5299` and a
+`chrome-dev-test` device already generated with its token.
 
-1. **Opzioni — connessione**: apri la pagina opzioni dell'estensione (tasto destro sull'icona →
-   Opzioni, oppure `chrome://extensions` → dettagli → "Opzioni estensione"). Inserisci l'URL del
-   server e il token del device, premi "Testa connessione". Atteso: prompt nativo di permesso host
-   (accettalo), poi "Connesso". Prova un token sbagliato: atteso "Token non valido o revocato"
-   (distinto da "Server irraggiungibile").
-2. **First-sync**: se il profilo Chrome ha già dei preferiti, dovrebbe comparire il pannello
-   "Configurazione iniziale" con le 3 scelte. Scegli quella adatta al tuo scenario di test:
-   - *Carica locale sul server*: più sicura per un primo test, non tocca nulla in locale.
-   - *Unisci*: utile con un server che ha già qualche nodo (verifica dedup: nessun duplicato creato).
-   - *Sovrascrivi locale*: distruttiva, richiede la checkbox di conferma — usala solo su un profilo
-     di prova.
-3. **Sync locale → server**: crea un bookmark manualmente nel browser, attendi qualche secondo
-   (debounce), premi "Sync ora". Verifica via curl (`GET /api/sync/changes?since=<cursore>` con il
-   token del device) che sia arrivato un `Create`.
-4. **Sync server → locale**: crea un nodo via curl con un secondo device (come nella sequenza Fase 1),
-   premi "Sync ora" nel browser. Atteso: il bookmark compare nell'albero nativo, senza reinvii
-   spuri (controllabile nella console del service worker).
-5. **Prevenzione loop**: dopo il passo 4, controlla che non compaiano tentativi ripetuti di rinviare
-   al server la modifica appena ricevuta.
-6. **Riavvio service worker**: `chrome://extensions` → ricarica l'estensione mentre c'è una modifica
-   locale non ancora sincronizzata. Verifica che venga inviata al ciclo di sync successivo.
-7. **Alarm periodico**: imposta l'intervallo di polling a 1 minuto, fai una modifica esterna via curl,
-   attendi senza toccare il browser: entro ~1 minuto dovrebbe sincronizzarsi da sola.
-8. **Revoca permesso host**: rimuovi il permesso host concesso (da `chrome://extensions` → dettagli,
-   oppure disattivando e riattivando), premi "Sync ora": atteso un errore chiaro, nessun crash.
+1. **Options — connection**: open the extension's options page (right-click the icon → Options,
+   or `chrome://extensions` → details → "Extension options"). Enter the server URL and the
+   device token, click "Test connection". Expected: a native host permission prompt (accept it),
+   then "Connected". Try a wrong token: expected "Invalid or revoked token" (distinct from
+   "Server unreachable").
+2. **First-sync**: if the Chrome profile already has bookmarks, the "Initial setup" panel should
+   appear with 3 choices. Pick the one that fits your test scenario:
+   - *Upload local to server*: safest for a first test, doesn't touch anything locally.
+   - *Merge*: useful with a server that already has some nodes (verifies dedup: no duplicates
+     created).
+   - *Overwrite local*: destructive, requires a confirmation checkbox — use only on a test
+     profile.
+3. **Local → server sync**: manually create a bookmark in the browser, wait a few seconds
+   (debounce), click "Sync now". Verify via curl (`GET /api/sync/changes?since=<cursor>` with the
+   device token) that a `Create` arrived.
+4. **Server → local sync**: create a node via curl with a second device (as in the Phase 1
+   sequence), click "Sync now" in the browser. Expected: the bookmark shows up in the native
+   tree, with no spurious re-sends (checkable in the service worker console).
+5. **Loop prevention**: after step 4, check that no repeated attempts occur to send the
+   just-received change back to the server.
+6. **Service worker restart**: `chrome://extensions` → reload the extension while there's an
+   unsynced local change. Verify it gets sent on the next sync cycle.
+7. **Periodic alarm**: set the polling interval to 1 minute, make an external change via curl,
+   wait without touching the browser: it should sync on its own within ~1 minute.
+8. **Host permission revocation**: remove the granted host permission (from
+   `chrome://extensions` → details, or by disabling/re-enabling), click "Sync now": expected a
+   clear error, no crash.
 
-Se qualche passo si comporta diversamente da quanto atteso, condividi l'errore (in particolare i log
-della console del service worker) per il debug.
+If any step behaves differently than expected, share the error (especially the service worker
+console logs) for debugging.
 
-## Fase 3 — Adattamento Firefox
+## Phase 3 — Firefox port
 
-Stessa base di codice della Fase 2 (`extension/`), nessun modulo di logica duplicato: solo un manifest
-dedicato (`public/manifest.firefox.json`) e l'estensione della mappa delle radici native
-(`src/rootMapping/rootMapper.ts`) per riconoscere anche gli id di Firefox. Differenze principali
-rispetto a Chrome/Brave:
+Same codebase as Phase 2 (`extension/`), no duplicated logic module: just a dedicated manifest
+(`public/manifest.firefox.json`) and an extension of the native root mapping
+(`src/rootMapping/rootMapper.ts`) to also recognize Firefox's ids. Main differences vs.
+Chrome/Brave:
 
-- **Id radici**: Firefox usa `toolbar_____`/`unfiled_____`/`mobile______` invece di `1`/`2`/`3`. Il
-  "Menu dei segnalibri" di Firefox (`menu________`, senza equivalente su Chrome) **non viene
-  sincronizzato** in questa fase: resta locale a Firefox, nessuna modifica al server.
-- **Background**: Firefox MV3 usa `background.scripts` (event page non persistente) invece di
-  `background.service_worker` — stesso bundle IIFE, chiave manifest diversa.
-- **Identità**: Firefox richiede `browser_specific_settings.gecko.id` (`acbooksync@local.dev`, valore
-  arbitrario per uso locale, modificabile se in futuro si distribuisce firmato tramite AMO).
+- **Root ids**: Firefox uses `toolbar_____`/`unfiled_____`/`mobile______` instead of `1`/`2`/`3`.
+  Firefox's "Bookmarks Menu" (`menu________`, with no Chrome equivalent) is **not synced** in
+  this phase: it stays local to Firefox, no change is made on the server.
+- **Background**: Firefox MV3 uses `background.scripts` (non-persistent event page) instead of
+  `background.service_worker` — same IIFE bundle, different manifest key.
+- **Identity**: Firefox requires `browser_specific_settings.gecko.id`
+  (`acbooksync@local.dev`, an arbitrary value for local use, changeable if it's ever distributed
+  signed via AMO).
 
-### Caricamento in Firefox (componente aggiuntivo temporaneo)
+### Loading in Firefox (temporary add-on)
 
 1. `npm run build:firefox` in `extension/`.
-2. Apri `about:debugging#/runtime/this-firefox`.
-3. Clicca "Carica componente aggiuntivo temporaneo…" e seleziona il file
-   `extension/dist-firefox/manifest.json` (non la cartella).
-4. Verifica in console che non compaiano errori di validazione manifest. L'add-on temporaneo si perde
-   al riavvio del browser: va ricaricato a ogni sessione di test.
+2. Open `about:debugging#/runtime/this-firefox`.
+3. Click "Load Temporary Add-on…" and select the file
+   `extension/dist-firefox/manifest.json` (not the folder).
+4. Check the console for no manifest validation errors. The temporary add-on is lost on browser
+   restart: it needs reloading for every test session.
 
-### Sequenza di test manuale
+### Manual test sequence
 
-Stessa sequenza già validata per Chrome nella Fase 2 (connessione, first-sync, sync locale→server,
-sync server→locale, prevenzione loop, riavvio con coda pendente, alarm periodico, revoca permesso
-host), ripetuta in Firefox. In più:
+Same sequence already validated for Chrome in Phase 2 (connection, first-sync, local→server sync,
+server→local sync, loop prevention, restart with a pending queue, periodic alarm, host permission
+revocation), repeated on Firefox. Plus:
 
-- **Test incrociato Chrome↔Firefox**: con `dist-chrome` e `dist-firefox` caricati contemporaneamente
-  in due browser diversi puntati allo stesso server, crea un segnalibro in uno e verifica che compaia
-  nell'altro dopo "Sync ora" — il collaudo end-to-end multi-browser previsto dalla spec originale.
-- Verifica che il "Menu dei segnalibri" di Firefox resti effettivamente ignorato (nessun tentativo di
-  sync, nessun errore in console).
+- **Cross Chrome↔Firefox test**: with `dist-chrome` and `dist-firefox` loaded at the same time
+  in two different browsers pointed at the same server, create a bookmark in one and verify it
+  shows up in the other after "Sync now" — the multi-browser end-to-end test called for by the
+  original spec.
+- Verify that Firefox's "Bookmarks Menu" is indeed ignored (no sync attempt, no console error).
 
-Nessuno strumento di automazione browser è disponibile per Firefox: questa verifica è interamente
-manuale.
+No browser automation tooling is available for Firefox: this check is entirely manual.
 
-## Fase 4 — Client desktop WinForms
+## Phase 4 — WPF desktop client
 
-Codice in `client/ACBookSync.Client.WinForms/` (.NET 8, WinForms), con test di logica pura in
-`client/ACBookSync.Client.WinForms.Tests/`. Riusa direttamente `ACBookSync.Core` (DTOs, enum,
-`FractionalIndexService`) tramite project reference: nessuna logica di dominio duplicata.
+Code in `client/ACBookSync.Client.Wpf/` (.NET 8, WPF with WPF-UI + MVVM), with pure-logic tests in
+`client/ACBookSync.Client.Wpf.Tests/`. Directly reuses `ACBookSync.Core` (DTOs, enums,
+`FractionalIndexService`) via a project reference: no duplicated domain logic.
 
-Usa un solo token — l'admin token — sia per la gestione device sia per la modifica dei preferiti:
-l'admin è un device autenticato come tutti gli altri (`BearerTokenAuthenticationHandler`), senza
-restrizioni aggiuntive sugli endpoint di sync. Le modifiche fatte dal client compaiono nel changelog
-attribuite al device admin.
+Uses a single token — the admin token — for both device management and bookmark editing: the
+admin is an authenticated device like any other (`BearerTokenAuthenticationHandler`), with no
+extra restrictions on the sync endpoints. Changes made from the client show up in the changelog
+attributed to the admin device.
 
-### Build e avvio
+### Build and run
 
 ```bash
 dotnet build ACBookSync.slnx
-dotnet test client/ACBookSync.Client.WinForms.Tests/ACBookSync.Client.WinForms.Tests.csproj
-cd client/ACBookSync.Client.WinForms
+dotnet test client/ACBookSync.Client.Wpf.Tests/ACBookSync.Client.Wpf.Tests.csproj
+cd client/ACBookSync.Client.Wpf
 dotnet run
 ```
 
-Le impostazioni di connessione (URL server, admin token) sono salvate in chiaro in
-`%AppData%\ACBookSync\client-settings.json` — stesso trust model del token salvato dalle estensioni
-browser, nessuna cifratura aggiuntiva: coerente per un tool self-hosted a uso personale.
+Connection settings (server URL, admin token) are stored in plaintext in
+`%AppData%\ACBookSync\client-settings.json` — the same trust model as the token stored by the
+browser extensions, no additional encryption: consistent for a self-hosted tool meant for
+personal use.
 
-### Interfaccia (5 tab)
+### Interface (5 tabs)
 
-1. **Connessione** — URL server + admin token, "Testa connessione" (verifica `/health` e
-   l'autorizzazione admin), riconnessione automatica all'avvio se le impostazioni sono già salvate.
-2. **Device** — elenco (nome, creato, ultimo sync, stato), crea nuovo device (token mostrato una
-   sola volta), revoca, **rigenera token** per qualsiasi device selezionato (endpoint
-   `POST /api/admin/devices/{id}/rotate-token`, admin-only): non "recupera" un token perso
-   (impossibile, se ne salva solo l'hash SHA-256) ma ne assegna uno nuovo invalidando il precedente,
-   senza dover cancellare e ricreare il device. Se il device rigenerato è l'admin stesso, il client
-   aggiorna subito il proprio token salvato, senza disconnettersi. La stessa azione è disponibile
-   anche da `wwwroot/admin.html` (pagina web equivalente, utile senza il client installato).
-3. **Preferiti** — `TreeView` dell'intero albero canonico (le 3 radici fisse Barra/Altri/Mobile, mai
-   presenti nel changelog per costruzione — vedi sotto — quindi cablate lato client). Nuovo
-   preferito/cartella, rinomina, elimina (con conferma se la cartella non è vuota: il server esegue
-   comunque il cascade tombstone sui figli), sposta via drag&drop (rilasciare su una cartella la
-   aggiunge come ultimo figlio; rilasciare su un preferito lo inserisce subito dopo come fratello).
-   Ogni azione invia subito un singolo `NodeChangeDto` e aggiorna solo il sottoalbero interessato,
-   nessun reload completo automatico (pulsante "Aggiorna tutto" per un refresh forzato). Nessun
-   polling in background: è uno strumento di amministrazione on-demand, non un device sincronizzato
-   di continuo.
-4. **Importati** — area di lavoro locale per un file di export bookmark in formato "Netscape
-   Bookmark File" (lo standard usato da Chrome/Firefox/Edge per "Esporta preferiti"), parsato con il
-   pacchetto NuGet `BookmarksManager`. Nessuna chiamata al server finché non lo decidi tu:
-   - **Carica da file HTML...** legge il file e chiede sotto quale delle 3 radici canoniche
-     importarlo. La cartella marcata dal browser come barra (`PERSONAL_TOOLBAR_FOLDER`) viene
-     "spacchettata": il suo contenuto va direttamente nella radice scelta, non annidato in
-     un'ulteriore cartella "Barra dei preferiti" dentro la radice.
-   - `TreeView` con **checkbox** per multi-selezione (un `TreeView` WinForms non supporta
-     ctrl/shift+click nativamente): "Elimina selezionati" agisce su tutti i nodi spuntati in una
-     volta. Drag&drop per riorganizzare, stessa semantica semplificata del tab Preferiti.
-   - **Elimina duplicati** rimuove i preferiti (non le cartelle) con stesso titolo+url già presenti
-     nella stessa cartella dell'area di lavoro — utile perché il merge verso il server confronta solo
-     contro ciò che è già sul server, non contro sé stesso all'interno dello stesso import: un export
-     accumulato nel tempo, con lo stesso link salvato più volte, li porterebbe altrimenti tutti sul
-     server così com'è.
-   - **Unisci radice selezionata col server** carica solo ciò che non esiste già (per titolo+url,
-     stessa logica di `dedupMatcher.ts` dell'estensione — porting in `ImportSyncService`), ricorsivo
-     sulle cartelle già presenti. **Sostituisci sul server radice selezionata** cancella tutto il
-     contenuto attuale della radice sul server e lo rimpiazza con quello dell'area di lavoro:
-     richiede doppia conferma (dialogo + testo "SOSTITUISCI" digitato a mano), operazione
-     irreversibile dall'interfaccia.
-5. **Conflitti** (sola lettura) — elenco da `GET /api/conflicts`, utile per diagnosi.
+1. **Connection** — server URL + admin token, "Test connection" (checks `/health` and admin
+   authorization), automatic reconnection on startup if settings are already saved.
+2. **Devices** — list (name, created, last sync, status), create a new device (token shown only
+   once), revoke, **regenerate token** for any selected device
+   (`POST /api/admin/devices/{id}/rotate-token` endpoint, admin-only): doesn't "recover" a lost
+   token (impossible, only its SHA-256 hash is stored) but assigns a new one, invalidating the
+   previous one, without needing to delete and recreate the device. If the device being
+   regenerated is the admin itself, the client immediately updates its own saved token, without
+   disconnecting. The same action is also available from `wwwroot/admin.html` (an equivalent web
+   page, useful without the client installed).
+3. **Bookmarks** — `TreeView` of the whole canonical tree (the 3 fixed roots Toolbar/Other/Mobile,
+   never present in the changelog by design — see below — so they're hardcoded client-side). New
+   bookmark/folder, rename, delete (with confirmation if the folder isn't empty: the server still
+   cascades the tombstone to children), move via drag&drop (dropping on a folder adds it as the
+   last child; dropping on a bookmark inserts it right after as a sibling). Every action
+   immediately sends a single `NodeChangeDto` and only refreshes the affected subtree, no full
+   automatic reload (an "Refresh all" button forces one). No background polling: this is an
+   on-demand admin tool, not a continuously synced device.
+4. **Imported** — a local staging area for a bookmark export file in the "Netscape Bookmark File"
+   format (the standard used by Chrome/Firefox/Edge for "Export bookmarks"), parsed with the
+   `BookmarksManager` NuGet package. No calls to the server until you decide to:
+   - **Load from HTML file...** reads the file and asks under which of the 3 canonical roots to
+     import it. The folder the browser marks as the toolbar (`PERSONAL_TOOLBAR_FOLDER`) is
+     "unwrapped": its content goes directly into the chosen root, not nested inside an extra
+     "Bookmarks Bar" folder within the root.
+   - `TreeView` with **checkboxes** for multi-selection (a WPF `TreeView` doesn't support
+     ctrl/shift+click natively): "Delete selected" acts on every checked node at once. Drag&drop
+     to reorganize, same simplified semantics as the Bookmarks tab.
+   - **Delete duplicates** removes bookmarks (not folders) with the same title+url already
+     present in the same staging-area folder — useful because merging into the server only
+     compares against what's already on the server, not against itself within the same import:
+     an export accumulated over time, with the same link saved multiple times, would otherwise
+     push all of them to the server as-is.
+   - **Merge selected root into server** uploads only what doesn't already exist (by title+url,
+     the same logic as the extension's `dedupMatcher.ts` — ported into `ImportSyncService`),
+     recursively for folders already present. **Replace selected root on server** deletes all
+     current content of that root on the server and replaces it with the staging area's content:
+     requires double confirmation (dialog + typing "REPLACE" by hand), an irreversible operation
+     from the UI.
+5. **Conflicts** (read-only) — list from `GET /api/conflicts`, useful for diagnostics.
 
-> Nota tecnica: le 3 cartelle radice canoniche (`WellKnownGuids.Toolbar/Other/Mobile`) sono create
-> da `DbInitializer` scrivendo direttamente su `Nodes` **senza** una entry di changelog — per questo
-> non compaiono mai in un pull (`GET /api/sync/changes`), né per le estensioni né per questo client:
-> entrambi le trattano come radici implicite, note a priori.
+> Technical note: the 3 canonical root folders (`WellKnownGuids.Toolbar/Other/Mobile`) are created
+> by `DbInitializer` writing directly to `Nodes` **without** a changelog entry — that's why they
+> never show up in a pull (`GET /api/sync/changes`), neither for the extensions nor for this
+> client: both treat them as implicit roots, known upfront.
 
-### Recovery vs rotazione dell'admin token
+### Admin token recovery vs. rotation
 
-Due meccanismi distinti, non intercambiabili:
-- **Rotazione** (`POST /api/admin/devices/{id}/rotate-token`, incluso `/me/rotate-token`): richiede
-  di essere già autenticati come admin. Utile per igiene delle credenziali o se si sospetta
-  un'esposizione accidentale del token.
-- **Recovery da token perso** (`ACBOOKSYNC_ADMIN_RESET_TOKEN` + riavvio del server, vedi
-  `DbInitializer.ApplyAdminResetTokenAsync`): per quando non ci si può più autenticare affatto.
-  Richiede accesso diretto alla macchina del server — deliberatamente non esposto via API, altrimenti
-  chiunque potrebbe "recuperare" un admin token allo stesso modo.
+Two distinct, non-interchangeable mechanisms:
+- **Rotation** (`POST /api/admin/devices/{id}/rotate-token`, including `/me/rotate-token`):
+  requires already being authenticated as admin. Useful for credential hygiene or if you suspect
+  the token was accidentally exposed.
+- **Recovery from a lost token** (`ACBOOKSYNC_ADMIN_RESET_TOKEN` + server restart, see
+  `DbInitializer.ApplyAdminResetTokenAsync`): for when you can no longer authenticate at all.
+  Requires direct access to the server machine — deliberately not exposed via API, otherwise
+  anyone could "recover" an admin token the same way.
 
-### Sequenza di test manuale
+### Manual test sequence
 
-Verificato end-to-end in sessione: connessione, creazione/revoca/rigenerazione device (incluso
-l'admin stesso, senza disconnessione), creazione/rinomina/spostamento/eliminazione di preferiti dal
-client con verifica lato DB/server, e propagazione delle modifiche fatte dal client verso Chrome/
-Firefox già configurati ("Sync ora" nei browser dopo una modifica fatta dal client). Verificato anche
-l'import da un file HTML reale (centinaia di preferiti, cartelle annidate a profondità arbitraria):
-parsing corretto, multi-selezione con checkbox, drag&drop, eliminazione duplicati, merge verso il
-server con conferma via Chrome dopo "Sync ora".
+Verified end-to-end in session: connection, device creation/revocation/regeneration (including
+the admin itself, without disconnecting), bookmark creation/rename/move/deletion from the client
+with DB/server-side verification, and propagation of client-made changes to already-configured
+Chrome/Firefox ("Sync now" in the browsers after a client-made change). Also verified importing a
+real HTML file (hundreds of bookmarks, arbitrarily nested folders): correct parsing,
+checkbox multi-selection, drag&drop, duplicate removal, merge into the server with confirmation
+via Chrome after "Sync now".
 
-### Pubblicazione (eseguibile standalone)
+### Publishing (standalone executable)
 
-Uso personale su un solo PC alla volta: niente installer, un eseguibile self-contained a file
-singolo (include il runtime .NET, non richiede nulla installato sulla macchina di destinazione).
+Personal use on a single PC at a time: no installer, a single-file self-contained executable
+(includes the .NET runtime, requires nothing installed on the target machine).
 
 ```bash
-dotnet publish client/ACBookSync.Client.WinForms/ACBookSync.Client.WinForms.csproj \
+dotnet publish client/ACBookSync.Client.Wpf/ACBookSync.Client.Wpf.csproj \
   -c Release -r win-x64 --self-contained true \
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true \
   -o client/publish/win-x64
 ```
 
-Produce `client/publish/win-x64/ACBookSync.Client.WinForms.exe` (~160 MB, include il runtime).
-Le impostazioni restano in `%AppData%\ACBookSync\client-settings.json`: sostituire l'exe con una
-versione più recente non richiede riconfigurare nulla. Cartella non versionata (`.gitignore`).
+Produces `client/publish/win-x64/ACBookSync.Client.Wpf.exe` (~160 MB, includes the runtime).
+Settings stay in `%AppData%\ACBookSync\client-settings.json`: replacing the exe with a newer
+version requires no reconfiguration. Folder not versioned (`.gitignore`).
 
-## Prossimi passi
+## Next steps
 
-Pubblicazione/distribuzione delle estensioni (Chrome Web Store, Firefox AMO) resta fuori scope per
-ora. Un vero installer (MSI/WiX) per il client, con collegamento nel menu Start e disinstallazione
-pulita, resta un'opzione futura se servisse distribuzione a più utenti.
+Publishing/distributing the extensions (Chrome Web Store, Firefox AMO) is out of scope for now.
+A real installer (MSI/WiX) for the client, with a Start menu shortcut and clean uninstall, remains
+a future option if distribution to multiple users is ever needed.
 
-## Licenza
+## License
 
-Rilasciato con licenza [MIT](LICENSE) — © Antonio Cervo.
+Released under the [MIT](LICENSE) license — © Antonio Cervo.
