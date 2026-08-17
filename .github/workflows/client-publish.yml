@@ -1,0 +1,48 @@
+name: Pubblica client WPF sulle GitHub Release
+
+# Compila il client desktop come eseguibile self-contained a file singolo (stesso comando
+# documentato nella sezione "Publishing" del README) e lo allega come asset zip a ogni
+# GitHub Release pubblicata, cosi' chi vuole solo usare il client non deve compilare nulla.
+#
+# Richiede un runner Windows: il progetto usa UseWPF, che necessita del Windows Desktop
+# targeting/runtime pack per il publish self-contained win-x64.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag della release a cui allegare l'asset (es. v1.1.0)"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Publish client (self-contained, single-file, win-x64)
+        run: >
+          dotnet publish client/ACBookSync.Client.Wpf/ACBookSync.Client.Wpf.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true
+          -o client/publish/win-x64
+
+      - name: Zip published output
+        shell: pwsh
+        run: Compress-Archive -Path client/publish/win-x64/* -DestinationPath ACBookSync.Client.Wpf-win-x64.zip
+
+      - name: Upload asset to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" ACBookSync.Client.Wpf-win-x64.zip --clobber
