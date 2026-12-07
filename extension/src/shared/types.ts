@@ -14,6 +14,7 @@ export type AckStatus =
   | "MovedWithConflict"
   | "Deleted"
   | "AlreadyApplied"
+  | "Adopted"
   | "Rejected";
 
 /** Specchio di NodeChangeDto.cs: i campi usati variano in base a `operation`. */
@@ -28,6 +29,18 @@ export interface NodeChangeDto {
   url: string | null;
   position: number | null;
   clientKnownParentGuid: string | null;
+  /**
+   * Solo per Delete di una cartella: i guid dei discendenti che il client sapeva essere
+   * dentro al momento della cancellazione. Il server cancella solo quelli e mette in salvo
+   * gli altri. null = comportamento storico (cancella tutto il contenuto).
+   */
+  knownDescendantGuids: string[] | null;
+  /**
+   * Solo per Create inviate dalla riconciliazione dei nodi non mappati: se sotto lo stesso
+   * parent esiste già un nodo uguale (tipo, titolo, url) con un guid non in questo elenco,
+   * il server lo "adotta" invece di crearne un doppione. null = Create normale.
+   */
+  adoptExistingExcept: string[] | null;
   /** Valorizzato solo in uscita (pull): stato tombstone del nodo in quello snapshot. */
   isDeleted: boolean | null;
 }
@@ -66,6 +79,8 @@ export function emptyNodeChangeDto(operation: ChangeOperation): NodeChangeDto {
     url: null,
     position: null,
     clientKnownParentGuid: null,
+    knownDescendantGuids: null,
+    adoptExistingExcept: null,
     isDeleted: null,
   };
 }

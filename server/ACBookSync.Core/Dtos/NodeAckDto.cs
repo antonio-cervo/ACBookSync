@@ -10,7 +10,9 @@ public enum AckStatus
     MovedWithConflict,
     Deleted,
     AlreadyApplied,
-    Rejected
+    Rejected,
+    /// <summary>Create con AdoptExistingExcept: esisteva già un nodo uguale, il client lo adotta (AssignedGuid) invece di crearne uno nuovo.</summary>
+    Adopted
 }
 
 /// <summary>Esito dell'applicazione di una singola <see cref="NodeChangeDto"/> inviata dal client.</summary>

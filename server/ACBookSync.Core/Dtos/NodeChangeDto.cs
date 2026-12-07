@@ -38,6 +38,23 @@ public class NodeChangeDto
     /// </summary>
     public Guid? ClientKnownParentGuid { get; set; }
 
+    /// <summary>
+    /// Solo per Delete in ingresso: i guid dei discendenti che il client sapeva essere dentro
+    /// la cartella al momento della cancellazione. Se valorizzato, il server cancella solo
+    /// questi e sposta nel parent della cartella i figli che il client non conosceva (aggiunti
+    /// da un altro device, o arrivati lì per uno spostamento che il client non ha mai inviato),
+    /// invece di cancellarli. Null = comportamento storico: si cancella tutto il contenuto.
+    /// </summary>
+    public List<Guid>? KnownDescendantGuids { get; set; }
+
+    /// <summary>
+    /// Solo per Create in ingresso: se valorizzato e sotto lo stesso parent esiste già un nodo
+    /// vivo uguale (tipo, titolo e, per i preferiti, url) il cui guid non è in questo elenco,
+    /// il server non crea nulla e risponde <see cref="AckStatus.Adopted"/> con quel guid.
+    /// Serve a ricollegare un nodo locale che aveva perso il collegamento, senza doppioni.
+    /// </summary>
+    public List<Guid>? AdoptExistingExcept { get; set; }
+
     /// <summary>Valorizzato solo in uscita (pull): stato tombstone del nodo in questo snapshot.</summary>
     public bool? IsDeleted { get; set; }
 }

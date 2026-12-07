@@ -8,4 +8,6 @@ export const STORAGE_KEYS = {
   pendingQueue: "acbooksync.pendingQueue",
   syncLock: "acbooksync.syncLock",
   firstSyncState: "acbooksync.firstSyncState",
+  retryQueue: "acbooksync.retryQueue",
+  rejectedCreates: "acbooksync.rejectedCreates",
 } as const;

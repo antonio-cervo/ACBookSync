@@ -5,8 +5,16 @@ import { releaseSyncLock, tryAcquireSyncLock } from "../storage/syncLock";
 import { hasHostPermission } from "../permissions/hostPermissions";
 import { ensureRootMappingsRegistered } from "../rootMapping/rootMapper";
 import { applyChangeToNativeTree } from "./bookmarkApplier";
+import { drainRetryQueue, reconcileUnmappedNodes } from "./localReconciler";
 import { pullAndApply } from "./pullService";
 import { flushQueue } from "./pushService";
+
+/**
+ * Giri massimi di "risolvi i tentativi + invia" per ciclo. Un sottoalbero mai arrivato sul
+ * server si carica un livello per giro: i figli diventano inviabili solo quando il server
+ * ha assegnato il guid alla cartella che li contiene. Il resto aspetta il ciclo successivo.
+ */
+const MAX_PUSH_ROUNDS = 8;
 
 export type SyncTrigger = "startup" | "alarm" | "manual" | "event";
 
@@ -56,7 +64,15 @@ export async function runSyncCycle(trigger: SyncTrigger): Promise<void> {
   try {
     await ensureRootMappingsRegistered();
     await pullAndApply(config.serverUrl, config.token, applyChangeToNativeTree);
-    await flushQueue(config.serverUrl, config.token);
+    await reconcileUnmappedNodes();
+
+    for (let round = 0; round < MAX_PUSH_ROUNDS; round++) {
+      const resolved = await drainRetryQueue();
+      if (round > 0 && resolved === 0) {
+        break;
+      }
+      await flushQueue(config.serverUrl, config.token);
+    }
 
     await updateConfig({
       consecutiveFailures: 0,

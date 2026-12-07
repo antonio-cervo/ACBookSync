@@ -3,6 +3,7 @@
 // considerato uno stallo (service worker terminato a metà del ciclo precedente) e sbloccato.
 import browser from "webextension-polyfill";
 import { STORAGE_KEYS } from "./keys";
+import { withStorageLock } from "./storageMutex";
 
 export interface SyncLockState {
   owner: "idle" | "running";
@@ -22,23 +23,23 @@ async function setLockState(state: SyncLockState): Promise<void> {
 
 /**
  * Prova ad acquisire il lock. Ritorna false se un ciclo è già effettivamente in corso.
- * Nota: non è atomico a livello di storage (get+set separati), quindi in teoria due
- * trigger quasi simultanei potrebbero entrambi acquisirlo; le operazioni di sync sono
- * comunque idempotenti (clientChangeId lato server, overwrite per nativeId lato mapping),
- * quindi il caso raro è tollerabile e non corrompe lo stato.
+ * Lettura e scrittura avvengono dentro la fila unica dello storage (storageMutex), quindi
+ * due trigger quasi simultanei nello stesso service worker non possono acquisirlo entrambi.
  */
-export async function tryAcquireSyncLock(now: number = Date.now()): Promise<boolean> {
-  const current = await getLockState();
-  const isStale = current.startedAt !== null && now - current.startedAt >= STALE_THRESHOLD_MS;
+export function tryAcquireSyncLock(now: number = Date.now()): Promise<boolean> {
+  return withStorageLock(async () => {
+    const current = await getLockState();
+    const isStale = current.startedAt !== null && now - current.startedAt >= STALE_THRESHOLD_MS;
 
-  if (current.owner === "running" && !isStale) {
-    return false;
-  }
+    if (current.owner === "running" && !isStale) {
+      return false;
+    }
 
-  await setLockState({ owner: "running", startedAt: now });
-  return true;
+    await setLockState({ owner: "running", startedAt: now });
+    return true;
+  });
 }
 
-export async function releaseSyncLock(): Promise<void> {
-  await setLockState({ owner: "idle", startedAt: null });
+export function releaseSyncLock(): Promise<void> {
+  return withStorageLock(() => setLockState({ owner: "idle", startedAt: null }));
 }

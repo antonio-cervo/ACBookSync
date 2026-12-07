@@ -6,8 +6,10 @@ import { pushChanges } from "../shared/apiClient";
 import { logger } from "../shared/logger";
 import type { NodeAckDto } from "../shared/types";
 import { advanceCursor } from "../storage/cursorStore";
-import { getMappingByNativeId, setMapping, type MappingEntry } from "../storage/mappingStore";
-import { getQueue, removeFromQueue, type PendingChange } from "../storage/queueStore";
+import { patchMapping, setMapping, type MappingEntry } from "../storage/mappingStore";
+import { getQueue, settleQueue, type PendingChange } from "../storage/queueStore";
+import { recordRejectedCreate } from "../storage/retryStore";
+import type { SettledChange } from "./queueReducer";
 
 const CHUNK_SIZE = 200;
 
@@ -32,7 +34,7 @@ export async function flushQueue(serverUrl: string, token: string): Promise<void
       batch.map((item) => item.change),
     );
 
-    const acknowledgedIds: string[] = [];
+    const settled: SettledChange[] = [];
 
     for (let i = 0; i < response.acks.length; i++) {
       const ack = response.acks[i];
@@ -44,12 +46,12 @@ export async function flushQueue(serverUrl: string, token: string): Promise<void
       await applyAckSideEffects(item, ack);
 
       if (ack.clientChangeId) {
-        acknowledgedIds.push(ack.clientChangeId);
+        settled.push({ sent: item, assignedGuid: ack.assignedGuid });
       }
     }
 
-    if (acknowledgedIds.length > 0) {
-      await removeFromQueue(acknowledgedIds);
+    if (settled.length > 0) {
+      await settleQueue(settled);
     }
 
     await advanceCursor(response.newCursor);
@@ -57,13 +59,25 @@ export async function flushQueue(serverUrl: string, token: string): Promise<void
 }
 
 async function applyAckSideEffects(item: PendingChange, ack: NodeAckDto): Promise<void> {
-  switch (ack.status) {
-    case "Created":
-    case "AlreadyApplied": {
+  if (ack.status === "Rejected") {
+    logger.warn(`Modifica rifiutata dal server (nativeId ${item.nativeId}): ${ack.rejectReason ?? "motivo sconosciuto"}`);
+    if (item.change.operation === "Create") {
+      // Il nodo resta non mappato: la riconciliazione non lo ripropone per un giorno.
+      await recordRejectedCreate(item.nativeId);
+    }
+    return;
+  }
+
+  // Gli effetti sulla mapping dipendono dall'operazione inviata, non dallo stato dell'ack:
+  // un AlreadyApplied (reinvio dopo un errore di rete) può riguardare qualsiasi operazione,
+  // e trattarlo sempre come una Create riscriveva la entry di un Move/Update con tipo e
+  // titolo sbagliati.
+  const change = item.change;
+  switch (change.operation) {
+    case "Create": {
       if (!ack.assignedGuid) {
         return;
       }
-      const change = item.change;
       const entry: MappingEntry = {
         guid: ack.assignedGuid,
         nodeType: change.nodeType ?? "Bookmark",
@@ -76,35 +90,27 @@ async function applyAckSideEffects(item: PendingChange, ack: NodeAckDto): Promis
       await setMapping(item.nativeId, entry);
       return;
     }
-    case "Updated":
-    case "UpdatedAndRestored": {
-      const entry = await getMappingByNativeId(item.nativeId);
-      if (entry) {
-        await setMapping(item.nativeId, {
-          ...entry,
-          lastKnownTitle: item.change.title ?? entry.lastKnownTitle,
-          lastKnownUrl: item.change.url ?? entry.lastKnownUrl,
-        });
+    case "Update": {
+      const patch: Partial<MappingEntry> = {};
+      if (change.title !== null) {
+        patch.lastKnownTitle = change.title;
       }
+      if (change.url !== null) {
+        patch.lastKnownUrl = change.url;
+      }
+      await patchMapping(item.nativeId, patch);
       return;
     }
-    case "Moved":
-    case "MovedWithConflict": {
-      const entry = await getMappingByNativeId(item.nativeId);
-      if (entry) {
-        await setMapping(item.nativeId, {
-          ...entry,
-          lastKnownParentGuid: item.change.parentGuid,
-          lastKnownPosition: item.change.position ?? entry.lastKnownPosition,
-        });
+    case "Move": {
+      const patch: Partial<MappingEntry> = { lastKnownParentGuid: change.parentGuid };
+      if (change.position !== null) {
+        patch.lastKnownPosition = change.position;
       }
+      await patchMapping(item.nativeId, patch);
       return;
     }
-    case "Deleted":
+    case "Delete":
       // La mapping del nodo è già stata ripulita al momento della cattura dell'evento locale.
-      return;
-    case "Rejected":
-      logger.warn(`Modifica rifiutata dal server (nativeId ${item.nativeId}): ${ack.rejectReason ?? "motivo sconosciuto"}`);
       return;
   }
 }

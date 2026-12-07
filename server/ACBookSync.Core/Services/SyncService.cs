@@ -104,15 +104,43 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
     {
         var clientChangeId = change.ClientChangeId!.Value;
 
-        if (change.ParentGuid is null || change.NodeType is null || string.IsNullOrWhiteSpace(change.Title))
+        // Il titolo può essere vuoto: i browser ammettono preferiti (tipicamente quelli nella
+        // barra, con la sola icona) e cartelle senza nome. Rifiutarli li lasciava fuori dal
+        // server e, lato estensione, senza mapping.
+        if (change.ParentGuid is null || change.NodeType is null)
         {
-            return Reject(clientChangeId, "ParentGuid, NodeType e Title sono obbligatori per Create");
+            return Reject(clientChangeId, "ParentGuid e NodeType sono obbligatori per Create");
         }
 
         var parent = await db.Nodes.FindAsync([change.ParentGuid.Value], ct);
         if (parent is null)
         {
             return Reject(clientChangeId, "Parent non trovato");
+        }
+
+        var title = change.Title ?? string.Empty;
+        var url = change.NodeType == NodeType.Bookmark ? change.Url : null;
+
+        if (change.AdoptExistingExcept is not null && !parent.IsDeleted)
+        {
+            var excluded = change.AdoptExistingExcept;
+            var existing = await db.Nodes
+                .Where(n => n.ParentGuid == parent.Guid && !n.IsDeleted && n.NodeType == change.NodeType.Value
+                            && n.Title == title && n.Url == url && !excluded.Contains(n.Guid))
+                .OrderBy(n => n.Position)
+                .FirstOrDefaultAsync(ct);
+
+            if (existing is not null)
+            {
+                logger.LogInformation("Create da device {DeviceId}: adottato il nodo esistente {NodeGuid} invece di crearne un doppione", deviceId, existing.Guid);
+                return new NodeAckDto
+                {
+                    ClientChangeId = clientChangeId,
+                    Status = AckStatus.Adopted,
+                    AssignedGuid = existing.Guid,
+                    ClientProvisionalId = change.ClientProvisionalId
+                };
+            }
         }
 
         RestoreParentIfTombstoned(parent, deviceId);
@@ -125,8 +153,8 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
             Guid = Guid.NewGuid(),
             ParentGuid = parent.Guid,
             NodeType = change.NodeType.Value,
-            Title = change.Title,
-            Url = change.NodeType == NodeType.Bookmark ? change.Url : null,
+            Title = title,
+            Url = url,
             Position = position,
             DateAdded = now,
             LastModified = now,
@@ -225,6 +253,16 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
 
         RestoreParentIfTombstoned(newParent, deviceId);
 
+        // Un client che sposta un nodo lo ha ancora: se nel frattempo era stato cancellato
+        // (tipicamente dalla cancellazione a cascata della cartella in cui si trovava prima),
+        // lo si ripristina invece di spostare un nodo morto, che resterebbe perso.
+        var wasRestored = node.IsDeleted;
+        if (wasRestored)
+        {
+            node.IsDeleted = false;
+            node.DeletedAt = null;
+        }
+
         var actualCurrentParent = node.ParentGuid.Value;
         var clientKnownParent = change.ClientKnownParentGuid ?? actualCurrentParent;
         var evaluation = conflictResolver.EvaluateMove(actualCurrentParent, clientKnownParent, newParent.Guid);
@@ -252,6 +290,11 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
 
         WriteChangelog(node, ChangeOperation.Move, deviceId, clientChangeId);
         await db.SaveChangesAsync(ct);
+
+        if (wasRestored)
+        {
+            logger.LogInformation("Nodo {NodeGuid} cancellato ripristinato da un Move del device {DeviceId}", node.Guid, deviceId);
+        }
 
         return new NodeAckDto
         {
@@ -285,7 +328,14 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
 
         if (node.NodeType == NodeType.Folder)
         {
-            await CascadeTombstoneChildrenAsync(node.Guid, deviceId, now, ct);
+            if (change.KnownDescendantGuids is null)
+            {
+                await CascadeTombstoneChildrenAsync(node.Guid, deviceId, now, ct);
+            }
+            else
+            {
+                await CascadeTombstoneKnownChildrenAsync(node, change.KnownDescendantGuids.ToHashSet(), deviceId, now, ct);
+            }
         }
 
         await db.SaveChangesAsync(ct);
@@ -314,6 +364,55 @@ public class SyncService(AcBookSyncDbContext db, IConflictResolver conflictResol
             if (child.NodeType == NodeType.Folder)
             {
                 await CascadeTombstoneChildrenAsync(child.Guid, deviceId, now, ct);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Cancellazione a cascata prudente: si cancellano solo i discendenti che il client
+    /// sapeva essere nella cartella (<paramref name="known"/>). Gli altri figli vivi
+    /// (aggiunti da un altro device e non ancora visti dal client, o arrivati lì per uno
+    /// spostamento che il client non ha mai inviato) vengono spostati in fondo al parent
+    /// della cartella cancellata, così non spariscono da tutti i browser per una
+    /// cancellazione che non li riguardava.
+    /// </summary>
+    private async Task CascadeTombstoneKnownChildrenAsync(BookmarkNode deletedFolder, HashSet<Guid> known, Guid deviceId, DateTimeOffset now, CancellationToken ct)
+    {
+        var rescueParentGuid = deletedFolder.ParentGuid;
+        var pending = new Queue<Guid>();
+        pending.Enqueue(deletedFolder.Guid);
+
+        while (pending.Count > 0)
+        {
+            var parentGuid = pending.Dequeue();
+            var children = await db.Nodes.Where(n => n.ParentGuid == parentGuid && !n.IsDeleted).ToListAsync(ct);
+
+            foreach (var child in children)
+            {
+                if (known.Contains(child.Guid))
+                {
+                    child.IsDeleted = true;
+                    child.DeletedAt = now;
+                    child.LastModified = now;
+                    WriteChangelog(child, ChangeOperation.Delete, deviceId, null);
+
+                    if (child.NodeType == NodeType.Folder)
+                    {
+                        pending.Enqueue(child.Guid);
+                    }
+                }
+                else if (rescueParentGuid is { } rescueGuid)
+                {
+                    await db.SaveChangesAsync(ct);
+                    child.ParentGuid = rescueGuid;
+                    child.Position = FractionalIndexService.GetPositionForAppend(await GetMaxPositionAsync(rescueGuid, ct));
+                    child.LastModified = now;
+                    WriteChangelog(child, ChangeOperation.Move, deviceId, null);
+
+                    logger.LogWarning(
+                        "Cancellazione della cartella {FolderGuid}: il nodo {NodeGuid} non era noto al client, spostato in {RescueGuid} invece di cancellarlo",
+                        deletedFolder.Guid, child.Guid, rescueGuid);
+                }
             }
         }
     }

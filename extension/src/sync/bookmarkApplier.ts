@@ -8,6 +8,7 @@ import {
   getAllMappings,
   getMappingByNativeId,
   getNativeIdByGuid,
+  patchMapping,
   removeMappingSubtree,
   setMapping,
   type MappingEntry,
@@ -131,14 +132,14 @@ async function applyUpdate(change: NodeChangeDto): Promise<void> {
     url: change.url ?? undefined,
   });
 
-  const entry = await getMappingByNativeId(nativeId);
-  if (entry) {
-    await setMapping(nativeId, {
-      ...entry,
-      lastKnownTitle: change.title ?? entry.lastKnownTitle,
-      lastKnownUrl: change.url ?? entry.lastKnownUrl,
-    });
+  const patch: Partial<MappingEntry> = {};
+  if (change.title !== null) {
+    patch.lastKnownTitle = change.title;
   }
+  if (change.url !== null) {
+    patch.lastKnownUrl = change.url;
+  }
+  await patchMapping(nativeId, patch);
 }
 
 async function applyMove(change: NodeChangeDto): Promise<void> {
@@ -148,8 +149,19 @@ async function applyMove(change: NodeChangeDto): Promise<void> {
 
   const nativeId = await getNativeIdByGuid(change.nodeGuid);
   const newParentNativeId = await getNativeIdByGuid(change.parentGuid);
-  if (!nativeId || !newParentNativeId) {
-    logger.warn("Move ricevuto ma nodo o nuovo parent non mappati in locale, ignorato");
+  if (!newParentNativeId) {
+    logger.warn("Move ricevuto ma nuovo parent non mappato in locale, ignorato");
+    return;
+  }
+
+  if (!nativeId) {
+    // Il nodo non esiste in locale: tipicamente un preferito che il server ha salvato
+    // dalla cancellazione di una cartella (era dentro, ma questo browser non lo sapeva)
+    // e spostato nel parent della cartella. Lo snapshot del changelog contiene titolo, url
+    // e tipo: lo si crea qui invece di perderlo. Per una cartella si crea la cartella
+    // vuota (il suo contenuto non è ricostruibile da questo solo evento).
+    logger.warn(`Move ricevuto per un nodo non presente in locale (${change.title ?? ""}): lo creo`);
+    await applyCreate({ ...change, operation: "Create" });
     return;
   }
 
@@ -158,14 +170,11 @@ async function applyMove(change: NodeChangeDto): Promise<void> {
   suppress(nativeId);
   await browser.bookmarks.move(nativeId, { parentId: newParentNativeId, index });
 
-  const entry = await getMappingByNativeId(nativeId);
-  if (entry) {
-    await setMapping(nativeId, {
-      ...entry,
-      lastKnownParentGuid: change.parentGuid,
-      lastKnownPosition: change.position ?? entry.lastKnownPosition,
-    });
+  const patch: Partial<MappingEntry> = { lastKnownParentGuid: change.parentGuid };
+  if (change.position !== null) {
+    patch.lastKnownPosition = change.position;
   }
+  await patchMapping(nativeId, patch);
 }
 
 async function applyDelete(change: NodeChangeDto): Promise<void> {

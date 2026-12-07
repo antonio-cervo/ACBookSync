@@ -1,7 +1,7 @@
 // Logica PURA di coalescing della coda di modifiche locali pendenti: nessuna dipendenza
 // da chrome.storage/browser.*, testabile direttamente. Per ogni nativeId si mantengono al
 // più 3 "slot" (Create, Update, Move) — un Delete cancella tutto il resto per quel nodo.
-import type { NodeChangeDto } from "../shared/types";
+import { emptyNodeChangeDto, type NodeChangeDto } from "../shared/types";
 import type { PendingChange } from "../storage/queueStore";
 
 interface NodeSlots {
@@ -69,6 +69,12 @@ export function applyCandidateToQueue(
   }
 
   if (candidate.operation === "Update") {
+    if (!candidate.nodeGuid && !slots.create) {
+      // Nodo mai arrivato sul server e senza una Create in coda: un Update senza nodeGuid
+      // verrebbe solo rifiutato. Il nodo verrà caricato con i dati correnti dalla
+      // riconciliazione dei nodi non mappati (vedi unmappedReconciler.ts).
+      return [...queue];
+    }
     if (slots.create) {
       slots.create = wrap(
         nativeId,
@@ -98,6 +104,12 @@ export function applyCandidateToQueue(
   }
 
   // candidate.operation === "Move"
+  if (!candidate.nodeGuid && !slots.create) {
+    // Spostamento di un nodo che il server non conosce e senza Create in coda: non c'è
+    // nulla da spostare sul server. Il nodo verrà caricato dove si trova ora dalla
+    // riconciliazione dei nodi non mappati.
+    return [...queue];
+  }
   if (slots.create) {
     slots.create = wrap(
       nativeId,
@@ -121,4 +133,129 @@ export function applyCandidateToQueue(
     slots.move = wrap(nativeId, candidate, now);
   }
   return [...otherItems, ...slotsToItems(slots)];
+}
+
+/** Una modifica inviata al server e confermata (ack con clientChangeId). */
+export interface SettledChange {
+  /** Copia esatta dell'item così com'era quando è stato inviato. */
+  sent: PendingChange;
+  /** Guid assegnato dal server (solo per Create andate a buon fine). */
+  assignedGuid: string | null;
+}
+
+function sameChange(a: NodeChangeDto, b: NodeChangeDto): boolean {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/**
+ * Toglie dalla coda le modifiche confermate dal server.
+ *
+ * Un item va tolto solo se è ancora identico a quello inviato. Mentre la richiesta era in
+ * volo, un nuovo evento locale sullo stesso nodo può essersi fuso nell'item (coalescing,
+ * stesso clientChangeId): togliendolo per clientChangeId si perderebbe in silenzio la
+ * modifica più recente, che il server non ha mai ricevuto. In quel caso l'item resta e
+ * viene "rinnovato":
+ * - Create confermata e poi modificata: diventa un Update e/o un Move sul guid assegnato,
+ *   con i soli campi cambiati (rimandare la Create con lo stesso id darebbe AlreadyApplied
+ *   e le modifiche nuove verrebbero ignorate; con un id nuovo duplicherebbe il nodo);
+ * - Update/Move/Delete: resta con un clientChangeId nuovo, così il server lo applica
+ *   invece di rispondere AlreadyApplied. Il contenuto è lo stato finale completo, quindi
+ *   riapplicarlo è sicuro.
+ */
+export function settleAcknowledged(
+  queue: readonly PendingChange[],
+  settled: readonly SettledChange[],
+  newId: () => string,
+): PendingChange[] {
+  let next = [...queue];
+
+  for (const { sent, assignedGuid } of settled) {
+    const index = next.findIndex((item) => item.change.clientChangeId === sent.change.clientChangeId);
+    if (index < 0) {
+      continue;
+    }
+
+    const current = next[index]!;
+    if (sameChange(current.change, sent.change)) {
+      next = [...next.slice(0, index), ...next.slice(index + 1)];
+      continue;
+    }
+
+    let replacements: PendingChange[];
+    if (sent.change.operation === "Create" && current.change.operation === "Create") {
+      replacements = assignedGuid ? followUpsAfterCreate(current, sent.change, assignedGuid, newId) : [];
+    } else {
+      replacements = [{ ...current, change: { ...current.change, clientChangeId: newId() } }];
+    }
+
+    next = [...next.slice(0, index), ...replacements, ...next.slice(index + 1)];
+  }
+
+  return next;
+}
+
+function followUpsAfterCreate(
+  current: PendingChange,
+  sent: NodeChangeDto,
+  assignedGuid: string,
+  newId: () => string,
+): PendingChange[] {
+  const result: PendingChange[] = [];
+  const now = current.enqueuedAt;
+
+  if (current.change.title !== sent.title || current.change.url !== sent.url) {
+    result.push(
+      wrap(
+        current.nativeId,
+        {
+          ...emptyNodeChangeDto("Update"),
+          clientChangeId: newId(),
+          nodeGuid: assignedGuid,
+          title: current.change.title,
+          url: current.change.url,
+        },
+        now,
+      ),
+    );
+  }
+
+  if (current.change.parentGuid !== sent.parentGuid || current.change.position !== sent.position) {
+    result.push(
+      wrap(
+        current.nativeId,
+        {
+          ...emptyNodeChangeDto("Move"),
+          clientChangeId: newId(),
+          nodeGuid: assignedGuid,
+          parentGuid: current.change.parentGuid,
+          clientKnownParentGuid: sent.parentGuid,
+          position: current.change.position,
+        },
+        now,
+      ),
+    );
+  }
+
+  return result;
+}
+
+/**
+ * Dopo la cancellazione locale di un sottoalbero: toglie le modifiche pendenti dei nodi
+ * rimossi (non ha senso mandare Update/Move di nodi che non esistono più, e il server
+ * ripristinerebbe la cartella cancellata) e le Create che puntavano dentro il sottoalbero.
+ */
+export function purgeRemovedSubtree(
+  queue: readonly PendingChange[],
+  removedNativeIds: ReadonlySet<string>,
+  removedGuids: ReadonlySet<string>,
+): PendingChange[] {
+  return queue.filter((item) => {
+    if (item.change.operation === "Delete") {
+      return true;
+    }
+    if (removedNativeIds.has(item.nativeId)) {
+      return false;
+    }
+    return !(item.change.operation === "Create" && item.change.parentGuid && removedGuids.has(item.change.parentGuid));
+  });
 }

@@ -201,9 +201,13 @@ async function mergeChildren(
 
   for (const local of localChildren) {
     const isFolder = !local.url;
+    // Un nodo del server già abbinato non è più disponibile: con due preferiti locali
+    // uguali (stesso titolo e url) entrambi finivano sullo stesso guid, e cancellarne uno
+    // cancellava anche l'altro. Il secondo ora resta solo-locale e viene caricato.
+    const available = serverSiblings.filter((sibling) => !matchedServerGuids.has(sibling.guid));
     const match = isFolder
-      ? matchFolder({ title: local.title }, serverSiblings)
-      : matchBookmark({ title: local.title, url: local.url }, serverSiblings);
+      ? matchFolder({ title: local.title }, available)
+      : matchBookmark({ title: local.title, url: local.url }, available);
 
     if (!match) {
       localOnly.push(local);

@@ -1,44 +1,33 @@
 // Ascolta gli eventi nativi bookmarks.on* e li traduce in modifiche accodate per il
 // prossimo push, con soppressione delle modifiche appena applicate dal server (prevenzione
 // loop) e debounce per raggruppare i burst di modifiche (es. import massivo) in un solo sync.
+//
+// Un evento non traducibile subito (nodo o cartella non ancora sul server) finisce nella
+// retry queue persistente (storage/retryStore.ts) e viene ritentato a ogni ciclo di sync
+// (sync/localReconciler.ts) finché il nodo esiste: non viene mai scartato.
 import browser, { type Bookmarks } from "webextension-polyfill";
 import { logger } from "../shared/logger";
 import { buildCreateChange, buildDeleteChange, buildMoveChange, buildUpdateChange } from "../sync/changeBuilder";
-import { computePositionBetween } from "../sync/positionHelper";
+import { computeFractionalPositionForIndex } from "../sync/nativePosition";
 import { runSyncCycle } from "../sync/syncEngine";
 import { getAllMappings, removeMappingSubtree } from "../storage/mappingStore";
-import { enqueueChange } from "../storage/queueStore";
+import { enqueueChange, hasPendingCreate, purgeQueueForRemovedSubtree } from "../storage/queueStore";
+import { addRetry, getRetryQueue, removeRetries } from "../storage/retryStore";
 import { consume, tryConsumePendingCreate } from "./suppressionSet";
 
 const DEBOUNCE_MS = 3000;
-const MAX_RETRY_ATTEMPTS = 5;
+/** Rilanci ravvicinati del sync finché restano eventi in attesa; poi ci pensa l'alarm periodico. */
+const MAX_QUICK_RETRY_ROUNDS = 5;
 
 let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-
-interface RetryableCreate {
-  kind: "create";
-  nativeId: string;
-  parentNativeId: string;
-  title: string;
-  url?: string;
-  index: number;
-  attempts: number;
-}
-
-interface RetryableMove {
-  kind: "move";
-  nativeId: string;
-  newParentNativeId: string;
-  index: number;
-  attempts: number;
-}
-
-type RetryableEvent = RetryableCreate | RetryableMove;
-
-/** Eventi il cui parent non era ancora mappato al momento della cattura: ritentati al prossimo giro. */
-const retryQueue: RetryableEvent[] = [];
+let quickRetryRounds = 0;
 
 function scheduleDebouncedSync(): void {
+  quickRetryRounds = 0;
+  armDebounce();
+}
+
+function armDebounce(): void {
   if (debounceTimer) {
     clearTimeout(debounceTimer);
   }
@@ -49,72 +38,12 @@ function scheduleDebouncedSync(): void {
 }
 
 async function onDebounceElapsed(): Promise<void> {
-  await drainRetryQueue();
   await runSyncCycle("event");
-  if (retryQueue.length > 0) {
-    // Qualche evento non è ancora risolvibile (parent non ancora mappato): riprova al giro successivo.
-    scheduleDebouncedSync();
+  const pending = await getRetryQueue();
+  if (pending.length > 0 && quickRetryRounds < MAX_QUICK_RETRY_ROUNDS) {
+    quickRetryRounds += 1;
+    armDebounce();
   }
-}
-
-async function drainRetryQueue(): Promise<void> {
-  if (retryQueue.length === 0) {
-    return;
-  }
-
-  const mapping = await getAllMappings();
-  const stillPending: RetryableEvent[] = [];
-
-  for (const entry of retryQueue) {
-    entry.attempts += 1;
-    const resolved =
-      entry.kind === "create"
-        ? buildCreateChange(
-            {
-              nativeId: entry.nativeId,
-              parentNativeId: entry.parentNativeId,
-              title: entry.title,
-              url: entry.url,
-              position: await computeFractionalPositionForIndex(entry.parentNativeId, entry.index),
-            },
-            mapping,
-            crypto.randomUUID(),
-          )
-        : buildMoveChange(
-            {
-              nativeId: entry.nativeId,
-              newParentNativeId: entry.newParentNativeId,
-              position: await computeFractionalPositionForIndex(entry.newParentNativeId, entry.index),
-            },
-            mapping,
-            crypto.randomUUID(),
-          );
-
-    if (resolved) {
-      await enqueueChange(entry.nativeId, resolved);
-    } else if (entry.attempts < MAX_RETRY_ATTEMPTS) {
-      stillPending.push(entry);
-    } else {
-      logger.warn(`Evento locale scartato dopo ${MAX_RETRY_ATTEMPTS} tentativi: parent mai mappato (nativeId ${entry.nativeId})`);
-    }
-  }
-
-  retryQueue.length = 0;
-  retryQueue.push(...stillPending);
-}
-
-/** Guarda i vicini nativi correnti (post-evento) per stimare una posizione frazionaria coerente. */
-async function computeFractionalPositionForIndex(parentNativeId: string, targetIndex: number): Promise<number> {
-  const children = await browser.bookmarks.getChildren(parentNativeId);
-  const mapping = await getAllMappings();
-
-  const beforeId = targetIndex > 0 ? children[targetIndex - 1]?.id : undefined;
-  const afterId = children[targetIndex + 1]?.id;
-
-  const before = beforeId ? (mapping[beforeId]?.lastKnownPosition ?? null) : null;
-  const after = afterId ? (mapping[afterId]?.lastKnownPosition ?? null) : null;
-
-  return computePositionBetween(before, after);
 }
 
 async function handleCreated(id: string, bookmark: Bookmarks.BookmarkTreeNode): Promise<void> {
@@ -142,18 +71,10 @@ async function handleCreated(id: string, bookmark: Bookmarks.BookmarkTreeNode): 
     crypto.randomUUID(),
   );
 
-  if (!dto) {
-    retryQueue.push({
-      kind: "create",
-      nativeId: id,
-      parentNativeId,
-      title: bookmark.title,
-      url: bookmark.url,
-      index: bookmark.index ?? 0,
-      attempts: 0,
-    });
-  } else {
+  if (dto) {
     await enqueueChange(id, dto);
+  } else {
+    await addRetry(id, "create");
   }
 
   scheduleDebouncedSync();
@@ -179,31 +100,61 @@ async function handleMoved(id: string, moveInfo: Bookmarks.OnMovedMoveInfoType):
   }
 
   const mapping = await getAllMappings();
-  const position = await computeFractionalPositionForIndex(moveInfo.parentId, moveInfo.index);
-  const dto = buildMoveChange({ nativeId: id, newParentNativeId: moveInfo.parentId, position }, mapping, crypto.randomUUID());
+  const entry = mapping[id];
+  if (entry?.isRoot) {
+    return;
+  }
 
-  if (!dto) {
-    retryQueue.push({ kind: "move", nativeId: id, newParentNativeId: moveInfo.parentId, index: moveInfo.index, attempts: 0 });
+  const parentMapped = mapping[moveInfo.parentId] !== undefined;
+
+  if (entry && parentMapped) {
+    const position = await computeFractionalPositionForIndex(moveInfo.parentId, moveInfo.index);
+    const dto = buildMoveChange({ nativeId: id, newParentNativeId: moveInfo.parentId, position }, mapping, crypto.randomUUID());
+    if (dto) {
+      await enqueueChange(id, dto);
+    }
+  } else if (entry || (await hasPendingCreate(id))) {
+    // Nodo noto (o in viaggio verso il server) spostato in una cartella non ancora sul
+    // server: lo spostamento si completa quando la cartella avrà il suo guid.
+    await addRetry(id, "move");
   } else {
-    await enqueueChange(id, dto);
+    // Nodo che il server non conosce: va caricato dove si trova adesso.
+    await addRetry(id, "create");
   }
 
   scheduleDebouncedSync();
 }
 
-async function handleRemoved(id: string): Promise<void> {
+function collectNativeSubtreeIds(node: Bookmarks.BookmarkTreeNode): string[] {
+  return [node.id, ...(node.children ?? []).flatMap(collectNativeSubtreeIds)];
+}
+
+async function handleRemoved(id: string, removeInfo: Bookmarks.OnRemovedRemoveInfoType): Promise<void> {
   if (consume(id)) {
     // Rimosso perché applicato dal server: la mapping è già stata ripulita da bookmarkApplier.
     return;
   }
 
-  const mapping = await getAllMappings();
-  const dto = buildDeleteChange({ nativeId: id }, mapping, crypto.randomUUID());
+  // Chrome emette un solo onRemoved per la radice del sottoalbero, ma removeInfo.node
+  // contiene l'intero sottoalbero così com'era: è l'elenco esatto dei nodi cancellati.
+  const nativeSubtreeIds = removeInfo.node ? collectNativeSubtreeIds(removeInfo.node) : undefined;
 
   // Il nodo nativo è comunque sparito: si ripulisce sempre la mapping, indipendentemente
-  // dal fatto che si debba o meno inviare un Delete al server (es. se non era mai stato
-  // sincronizzato, dto è null ma la entry di mapping potrebbe comunque esistere per i figli).
-  await removeMappingSubtree(id);
+  // dal fatto che si debba o meno inviare un Delete al server.
+  const removed = await removeMappingSubtree(id, nativeSubtreeIds);
+  const removedNativeIds = new Set([...(nativeSubtreeIds ?? []), ...removed.map((r) => r.nativeId), id]);
+  const removedGuids = new Set(removed.map((r) => r.entry.guid));
+
+  await purgeQueueForRemovedSubtree(removedNativeIds, removedGuids);
+  await removeRetries(removedNativeIds);
+
+  const rootEntry = removed.find((r) => r.nativeId === id)?.entry;
+  if (!rootEntry) {
+    return; // mai arrivato sul server: nulla da cancellare
+  }
+
+  const knownDescendantGuids = removed.filter((r) => r.nativeId !== id).map((r) => r.entry.guid);
+  const dto = buildDeleteChange({ nativeId: id, knownDescendantGuids }, { [id]: rootEntry }, crypto.randomUUID());
 
   if (dto) {
     await enqueueChange(id, dto);

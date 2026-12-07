@@ -26,6 +26,8 @@ export interface NativeMoveInput {
 
 export interface NativeDeleteInput {
   nativeId: string;
+  /** Guid dei discendenti (già mappati) cancellati insieme al nodo: il server cancella solo questi. */
+  knownDescendantGuids?: string[];
 }
 
 /** Ritorna null se il parent non è ancora mappato: l'evento va ritentato al prossimo giro. */
@@ -117,5 +119,8 @@ export function buildDeleteChange(
     ...emptyNodeChangeDto("Delete"),
     clientChangeId,
     nodeGuid: entry.guid,
+    // Sempre valorizzato (anche per i preferiti): una entry con nodeType sbagliato non deve
+    // far tornare il server alla cancellazione a cascata completa.
+    knownDescendantGuids: node.knownDescendantGuids ?? [],
   };
 }
