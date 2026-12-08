@@ -3,9 +3,6 @@ name: Pubblica client WPF sulle GitHub Release
 # Compila il client desktop come eseguibile self-contained a file singolo (stesso comando
 # documentato nella sezione "Publishing" del README) e lo allega come asset zip a ogni
 # GitHub Release pubblicata, cosi' chi vuole solo usare il client non deve compilare nulla.
-# Poi copia la release (note e allegati, zip compreso) nel repo pubblico ACBookSync-releases.
-# La copia e' un secondo job che aspetta il primo: come workflow separato partiva insieme a
-# questo e scaricava gli allegati prima che lo zip fosse caricato.
 #
 # Richiede un runner Windows: il progetto usa UseWPF, che necessita del Windows Desktop
 # targeting/runtime pack per il publish self-contained win-x64.
@@ -49,29 +46,3 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "${{ github.event.release.tag_name || inputs.tag }}" ACBookSync.Client.Wpf-win-x64.zip --clobber
-
-  mirror:
-    needs: build-and-upload
-    runs-on: ubuntu-latest
-    env:
-      SOURCE_REPO: ${{ github.repository }}
-      TARGET_REPO: antonio-cervo/ACBookSync-releases
-      TAG: ${{ github.event.release.tag_name || inputs.tag }}
-    steps:
-      - name: Download release notes and assets from source repo
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          mkdir -p assets
-          gh release download "$TAG" --repo "$SOURCE_REPO" --dir assets --clobber
-          gh release view "$TAG" --repo "$SOURCE_REPO" --json name --jq .name > title.txt
-          gh release view "$TAG" --repo "$SOURCE_REPO" --json body --jq .body > notes.md
-
-      - name: Create or replace mirrored release
-        env:
-          GH_TOKEN: ${{ secrets.RELEASES_MIRROR_TOKEN }}
-        run: |
-          gh release delete "$TAG" --repo "$TARGET_REPO" --yes 2>/dev/null || true
-          shopt -s nullglob
-          files=(assets/*)
-          gh release create "$TAG" --repo "$TARGET_REPO" --title "$(cat title.txt)" --notes-file notes.md "${files[@]}"
