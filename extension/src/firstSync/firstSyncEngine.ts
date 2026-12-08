@@ -24,6 +24,7 @@ import { releaseSyncLock, tryAcquireSyncLock } from "../storage/syncLock";
 import { getFirstSyncState, setFirstSyncState, type FirstSyncChoice } from "../storage/firstSyncStateStore";
 import { matchBookmark, matchFolder } from "./dedupMatcher";
 import { readLocalTree, type LocalNode } from "./localTreeReader";
+import { t } from "../shared/i18n";
 
 export type { FirstSyncChoice } from "../storage/firstSyncStateStore";
 
@@ -45,7 +46,7 @@ export async function startFirstSync(choice: FirstSyncChoice): Promise<void> {
   try {
     const config = await getConfig();
     if (!config.serverUrl || !config.token) {
-      throw new Error("URL server o token non configurati");
+      throw new Error(t("errNotConfigured"));
     }
 
     await ensureRootMappingsRegistered();

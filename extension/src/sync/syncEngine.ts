@@ -8,6 +8,7 @@ import { applyChangeToNativeTree } from "./bookmarkApplier";
 import { drainRetryQueue, reconcileUnmappedNodes } from "./localReconciler";
 import { pullAndApply } from "./pullService";
 import { flushQueue } from "./pushService";
+import { t } from "../shared/i18n";
 
 /**
  * Giri massimi di "risolvi i tentativi + invia" per ciclo. Un sottoalbero mai arrivato sul
@@ -30,7 +31,7 @@ export async function runSyncCycle(trigger: SyncTrigger): Promise<void> {
 
   if (!config.serverUrl || !config.token) {
     await updateConfig({
-      lastSync: { timestamp: Date.now(), outcome: "error", errorMessage: "URL server o token non configurati" },
+      lastSync: { timestamp: Date.now(), outcome: "error", errorMessage: t("errNotConfigured") },
     });
     return;
   }
@@ -40,7 +41,7 @@ export async function runSyncCycle(trigger: SyncTrigger): Promise<void> {
       lastSync: {
         timestamp: Date.now(),
         outcome: "error",
-        errorMessage: "Permesso host non concesso per il server configurato: ripeti il test di connessione",
+        errorMessage: t("errHostPermission"),
       },
     });
     return;

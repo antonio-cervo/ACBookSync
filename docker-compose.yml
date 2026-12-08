@@ -1,3 +1,5 @@
+# Builds the server from source. To use the ready-made image instead, see the quick start
+# in README.md (image: ghcr.io/antonio-cervo/acbooksync-server).
 services:
   acbooksync-server:
     build:
@@ -7,9 +9,9 @@ services:
     ports:
       - "5580:8080"
     volumes:
-      - /volume1/docker/acbooksync/data:/app/data
+      - ./data:/app/data
     environment:
-      # Token admin creato solo alla primissima esecuzione (se non esiste già un device admin).
+      # Admin token, used only on the very first start (when no admin device exists yet).
       - ACBOOKSYNC_ADMIN_SEED_TOKEN=${ACBOOKSYNC_ADMIN_SEED_TOKEN}
       - ConnectionStrings__Default=Data Source=/app/data/booksync.db
       - ASPNETCORE_URLS=http://+:8080

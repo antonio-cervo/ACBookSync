@@ -1,0 +1,31 @@
+name: Bug report
+description: Something doesn't sync, or syncs wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: input
+    id: server-version
+    attributes:
+      label: Server version
+      placeholder: e.g. 1.2.0, or the image tag
+    validations:
+      required: true
+  - type: input
+    id: extension
+    attributes:
+      label: Extension version and browser
+      placeholder: e.g. 1.2.0 on Firefox 133
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Extension console and server log around the same time. Check them for personal bookmark titles before posting.
+      render: text

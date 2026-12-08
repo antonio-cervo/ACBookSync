@@ -40,3 +40,6 @@ Thumbs.db
 
 ## Token reali (device/admin) salvati localmente per comodità, mai da versionare
 /token_acbooksync.txt
+
+## Repository privato (solo Gitea): stack NAS, manuale, token. Vedi private/README.md
+/private/

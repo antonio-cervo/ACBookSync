@@ -8,8 +8,7 @@ GitHub Container Registry (`ghcr.io/antonio-cervo/acbooksync-server`).
 
 - Un NAS Synology con **DSM 7.2 o superiore** e il pacchetto **Container Manager** installato
   (Centro Pacchetti → cerca "Container Manager" → Installa). Su DSM piu' vecchi il pacchetto si
-  chiama "Docker": la UI e' leggermente diversa ma i passaggi sono equivalenti (usa Portainer/
-  build method "Repository" come indicato nel [README principale](../README.md)).
+  chiama "Docker": la UI e' leggermente diversa ma i passaggi sono equivalenti.
 - Container Manager e' disponibile solo sui modelli Synology **x86_64** (Intel/AMD) — la maggior
   parte dei NAS "da salotto" recenti. Sui modelli ARM economici (es. serie `j`) non e' installabile.
 - 5 minuti e un browser aperto sul pannello DSM del NAS.
@@ -81,8 +80,8 @@ Controllo → Info Centro**). Incolla il token scelto al passo 2 nel campo **Adm
 **Connetti**: da qui puoi creare i device per l'estensione browser e per il client desktop, e
 rigenerare/revocare token in qualsiasi momento.
 
-Il file [Manuale-ACBookSync.docx](Manuale-ACBookSync.docx) descrive nel dettaglio come collegare
-estensione Chrome/Firefox e client desktop una volta creato un device.
+Il [README](../README.it.md) spiega come collegare l'estensione browser e il client desktop una
+volta creato un device.
 
 ## Sicurezza
 

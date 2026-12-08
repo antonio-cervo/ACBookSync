@@ -1,6 +1,7 @@
 // Client HTTP puro (nessuna dipendenza da browser.*/chrome.*): un unico punto che parla
 // con il protocollo di sync del server (vedi server/ACBookSync.Server/Endpoints/SyncEndpoints.cs).
 import type { NodeChangeDto, SyncPullResponseDto, SyncPushResponseDto } from "./types";
+import { t } from "./i18n";
 
 export type ApiErrorKind = "network" | "unauthorized" | "http";
 
@@ -30,15 +31,15 @@ async function fetchRaw(url: string, token: string | null, init?: RequestInit): 
       },
     });
   } catch {
-    throw new ApiClientError("Impossibile raggiungere il server", "network");
+    throw new ApiClientError(t("errServerUnreachable"), "network");
   }
 
   if (response.status === 401) {
-    throw new ApiClientError("Token non valido o revocato", "unauthorized", 401);
+    throw new ApiClientError(t("tokenInvalid"), "unauthorized", 401);
   }
 
   if (!response.ok) {
-    throw new ApiClientError(`Errore HTTP ${response.status}`, "http", response.status);
+    throw new ApiClientError(t("errHttp", String(response.status)), "http", response.status);
   }
 
   return response;

@@ -4,6 +4,7 @@
 // oltre la soglia, viene considerato fallito e va rilanciato da capo.
 import browser from "webextension-polyfill";
 import { STORAGE_KEYS } from "./keys";
+import { t } from "../shared/i18n";
 
 export type FirstSyncChoice = "merge" | "overwrite-local" | "upload-local";
 export type FirstSyncStatus = "idle" | "running" | "completed" | "failed";
@@ -23,7 +24,7 @@ export async function getFirstSyncState(): Promise<FirstSyncState> {
   const state = (stored[STORAGE_KEYS.firstSyncState] as FirstSyncState | undefined) ?? DEFAULT_STATE;
 
   if (state.status === "running" && state.startedAt !== null && Date.now() - state.startedAt >= STALE_THRESHOLD_MS) {
-    return { ...state, status: "failed", lastError: "First-sync interrotto (service worker terminato a metà operazione): riprova" };
+    return { ...state, status: "failed", lastError: t("errFirstSyncInterrupted") };
   }
 
   return state;

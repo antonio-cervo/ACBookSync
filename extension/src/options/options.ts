@@ -8,6 +8,7 @@ import { getConfig, updateConfig, type ConfigState } from "../storage/configStor
 import { getFirstSyncState, type FirstSyncChoice, type FirstSyncState } from "../storage/firstSyncStateStore";
 import { STORAGE_KEYS } from "../storage/keys";
 import { requestHostPermission } from "../permissions/hostPermissions";
+import { localizeDocument, t } from "../shared/i18n";
 import {
   formatLastSync,
   getElements,
@@ -31,15 +32,15 @@ function renderSyncStatus(config: ConfigState): void {
 
 function renderFirstSyncStatus(state: FirstSyncState): void {
   if (state.status === "running") {
-    showStatus(elements.firstSyncStatus, "First-sync in corso...", "");
+    showStatus(elements.firstSyncStatus, t("firstSyncRunning"), "");
     startFirstSyncPolling();
   } else {
     stopFirstSyncPolling();
     if (state.status === "failed") {
-      showStatus(elements.firstSyncStatus, `First-sync non completato: ${state.lastError ?? "errore sconosciuto"}. Riprova.`, "error");
+      showStatus(elements.firstSyncStatus, t("firstSyncFailed", state.lastError ?? t("unknownError")), "error");
       elements.firstSyncProceedButton.disabled = false;
     } else if (state.status === "completed") {
-      showStatus(elements.firstSyncStatus, "First-sync completato.", "ok");
+      showStatus(elements.firstSyncStatus, t("firstSyncCompleted"), "ok");
       // Richiede una conferma esplicita fresca per un'eventuale prossima riesecuzione manuale.
       elements.overwriteConfirm.checked = false;
       elements.alreadySyncedConfirm.checked = false;
@@ -87,7 +88,7 @@ async function handleTestConnection(): Promise<void> {
   const token = elements.token.value.trim();
 
   if (!serverUrl) {
-    showStatus(elements.connectionStatus, "Inserisci l'URL del server", "error");
+    showStatus(elements.connectionStatus, t("enterServerUrl"), "error");
     return;
   }
 
@@ -98,11 +99,11 @@ async function handleTestConnection(): Promise<void> {
   // se il permesso è già concesso) è sicuro: in quel caso si risolve subito senza mostrare prompt.
   const granted = await requestHostPermission(serverUrl);
   if (!granted) {
-    showStatus(elements.connectionStatus, "Permesso host necessario non concesso", "error");
+    showStatus(elements.connectionStatus, t("hostPermissionDenied"), "error");
     return;
   }
 
-  showStatus(elements.connectionStatus, "Verifica in corso...", "");
+  showStatus(elements.connectionStatus, t("checking"), "");
 
   // Il controllo vero e proprio (fetch verso il server) gira sempre nel background: è l'unico
   // contesto in cui il permesso host appena concesso garantisce il bypass CORS in modo affidabile
@@ -112,19 +113,19 @@ async function handleTestConnection(): Promise<void> {
 
   switch (result.outcome) {
     case "unreachable":
-      showStatus(elements.connectionStatus, "Server irraggiungibile: controlla l'URL", "error");
+      showStatus(elements.connectionStatus, t("serverUnreachable"), "error");
       return;
     case "no-token":
-      showStatus(elements.connectionStatus, "Server raggiungibile. Inserisci un token per completare il test", "error");
+      showStatus(elements.connectionStatus, t("noToken"), "error");
       return;
     case "unauthorized":
-      showStatus(elements.connectionStatus, "Token non valido o revocato", "error");
+      showStatus(elements.connectionStatus, t("tokenInvalid"), "error");
       return;
     case "error":
-      showStatus(elements.connectionStatus, "Errore di connessione al server", "error");
+      showStatus(elements.connectionStatus, t("connectionError"), "error");
       return;
     case "connected":
-      showStatus(elements.connectionStatus, "Connesso", "ok");
+      showStatus(elements.connectionStatus, t("connected"), "ok");
       await updateConfig({ serverUrl, token });
       return;
   }
@@ -154,7 +155,7 @@ async function handleFirstSyncProceed(): Promise<void> {
   }
 
   elements.firstSyncProceedButton.disabled = true;
-  showStatus(elements.firstSyncStatus, "First-sync avviato...", "");
+  showStatus(elements.firstSyncStatus, t("firstSyncStarted"), "");
   startFirstSyncPolling();
 
   const message: ExtensionMessage = { type: "START_FIRST_SYNC", choice };
@@ -197,6 +198,7 @@ function registerStorageListener(): void {
 }
 
 async function main(): Promise<void> {
+  localizeDocument();
   elements = getElements();
   attachEventListeners();
   await loadInitialState();

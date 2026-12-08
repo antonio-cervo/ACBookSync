@@ -1,0 +1,160 @@
+{
+  "extName": {
+    "message": "ACBookSync"
+  },
+  "extDescription": {
+    "message": "Sincronizzazione bidirezionale dei preferiti tra Chrome, Brave e Firefox, self-hosted."
+  },
+  "optionsTitle": {
+    "message": "ACBookSync — Configurazione"
+  },
+  "connectionHeading": {
+    "message": "Connessione al server"
+  },
+  "serverUrlLabel": {
+    "message": "URL del server"
+  },
+  "serverUrlPlaceholder": {
+    "message": "https://booksync.miodominio.it"
+  },
+  "tokenLabel": {
+    "message": "Token del dispositivo"
+  },
+  "tokenPlaceholder": {
+    "message": "Token generato dal server per questo device"
+  },
+  "testConnection": {
+    "message": "Testa connessione"
+  },
+  "deviceHeading": {
+    "message": "Dispositivo"
+  },
+  "deviceNameLabel": {
+    "message": "Nome dispositivo (etichetta locale, non inviata al server)"
+  },
+  "deviceNamePlaceholder": {
+    "message": "Es. Laptop lavoro"
+  },
+  "syncHeading": {
+    "message": "Sincronizzazione"
+  },
+  "pollIntervalLabel": {
+    "message": "Intervallo di polling (minuti)"
+  },
+  "syncNow": {
+    "message": "Sync ora"
+  },
+  "firstSyncHeading": {
+    "message": "Configurazione iniziale"
+  },
+  "firstSyncIntro": {
+    "message": "Scegli come collegare i preferiti di questo browser al server:"
+  },
+  "alreadySyncedWarning": {
+    "message": "Il first-sync è già stato completato su questo browser. Rieseguirlo è un'operazione manuale di ripristino: può creare doppioni (unisci/carica) o cancellare i preferiti locali (sovrascrivi)."
+  },
+  "alreadySyncedConfirm": {
+    "message": "Capisco i rischi e voglio rieseguirlo comunque"
+  },
+  "choiceMerge": {
+    "message": "Unisci locale e server (consigliato)"
+  },
+  "choiceUpload": {
+    "message": "Carica il locale sul server"
+  },
+  "choiceOverwrite": {
+    "message": "Sovrascrivi il locale con il server"
+  },
+  "overwriteConfirm": {
+    "message": "Capisco che i preferiti locali verranno sostituiti e confermo"
+  },
+  "proceed": {
+    "message": "Procedi"
+  },
+  "noSyncYet": {
+    "message": "Nessuna sincronizzazione effettuata finora."
+  },
+  "lastSyncOk": {
+    "message": "Ultimo sync riuscito: $arg1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "lastSyncFailed": {
+    "message": "Ultimo sync fallito ($arg1$): $arg2$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      },
+      "arg2": {
+        "content": "$2"
+      }
+    }
+  },
+  "unknownError": {
+    "message": "errore sconosciuto"
+  },
+  "firstSyncRunning": {
+    "message": "First-sync in corso..."
+  },
+  "firstSyncFailed": {
+    "message": "First-sync non completato: $arg1$. Riprova.",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "firstSyncCompleted": {
+    "message": "First-sync completato."
+  },
+  "firstSyncStarted": {
+    "message": "First-sync avviato..."
+  },
+  "enterServerUrl": {
+    "message": "Inserisci l'URL del server"
+  },
+  "hostPermissionDenied": {
+    "message": "Permesso host necessario non concesso"
+  },
+  "checking": {
+    "message": "Verifica in corso..."
+  },
+  "serverUnreachable": {
+    "message": "Server irraggiungibile: controlla l'URL"
+  },
+  "noToken": {
+    "message": "Server raggiungibile. Inserisci un token per completare il test"
+  },
+  "tokenInvalid": {
+    "message": "Token non valido o revocato"
+  },
+  "connectionError": {
+    "message": "Errore di connessione al server"
+  },
+  "connected": {
+    "message": "Connesso"
+  },
+  "errNotConfigured": {
+    "message": "URL server o token non configurati"
+  },
+  "errHostPermission": {
+    "message": "Permesso host non concesso per il server configurato: ripeti il test di connessione"
+  },
+  "errServerUnreachable": {
+    "message": "Impossibile raggiungere il server"
+  },
+  "errHttp": {
+    "message": "Errore HTTP $arg1$",
+    "placeholders": {
+      "arg1": {
+        "content": "$1"
+      }
+    }
+  },
+  "errFirstSyncInterrupted": {
+    "message": "First-sync interrotto (service worker terminato a metà operazione): riprova"
+  }
+}

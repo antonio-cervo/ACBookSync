@@ -1,5 +1,6 @@
 // Binding DOM della pagina opzioni: solo lettura/scrittura di elementi HTML, nessuna
 // chiamata a browser.*/fetch — la logica vive in options.ts, separata per testabilità.
+import { t } from "../shared/i18n";
 
 export function getElements() {
   return {
@@ -32,14 +33,14 @@ export function showStatus(el: HTMLElement, message: string, kind: "ok" | "error
 
 export function formatLastSync(timestamp: number | null, outcome: string, errorMessage: string | null): string {
   if (!timestamp) {
-    return "Nessuna sincronizzazione effettuata finora.";
+    return t("noSyncYet");
   }
 
-  const when = new Date(timestamp).toLocaleString("it-IT");
+  const when = new Date(timestamp).toLocaleString();
   if (outcome === "success") {
-    return `Ultimo sync riuscito: ${when}`;
+    return t("lastSyncOk", when);
   }
-  return `Ultimo sync fallito (${when}): ${errorMessage ?? "errore sconosciuto"}`;
+  return t("lastSyncFailed", when, errorMessage ?? t("unknownError"));
 }
 
 export function getSelectedFirstSyncChoice(elements: OptionsElements): string | null {

@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="it">
+<html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>ACBookSync — Opzioni</title>
+  <title>ACBookSync</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
@@ -21,53 +21,53 @@
   </style>
 </head>
 <body>
-  <h1>ACBookSync — Configurazione</h1>
+  <h1 data-i18n="optionsTitle"></h1>
 
   <section id="connection-section">
-    <h2>Connessione al server</h2>
-    <label for="server-url">URL del server</label>
-    <input type="text" id="server-url" placeholder="https://booksync.miodominio.it" />
+    <h2 data-i18n="connectionHeading"></h2>
+    <label for="server-url" data-i18n="serverUrlLabel"></label>
+    <input type="text" id="server-url" data-i18n-placeholder="serverUrlPlaceholder" />
 
-    <label for="token">Token del dispositivo</label>
-    <input type="password" id="token" placeholder="Token generato dal server per questo device" />
+    <label for="token" data-i18n="tokenLabel"></label>
+    <input type="password" id="token" data-i18n-placeholder="tokenPlaceholder" />
 
-    <button id="test-connection">Testa connessione</button>
+    <button id="test-connection" data-i18n="testConnection"></button>
     <div id="connection-status" class="status"></div>
   </section>
 
   <section id="device-section">
-    <h2>Dispositivo</h2>
-    <label for="device-name">Nome dispositivo (etichetta locale, non inviata al server)</label>
-    <input type="text" id="device-name" placeholder="Es. Laptop lavoro" />
+    <h2 data-i18n="deviceHeading"></h2>
+    <label for="device-name" data-i18n="deviceNameLabel"></label>
+    <input type="text" id="device-name" data-i18n-placeholder="deviceNamePlaceholder" />
   </section>
 
   <section id="sync-section">
-    <h2>Sincronizzazione</h2>
-    <label for="poll-interval">Intervallo di polling (minuti)</label>
+    <h2 data-i18n="syncHeading"></h2>
+    <label for="poll-interval" data-i18n="pollIntervalLabel"></label>
     <input type="number" id="poll-interval" min="1" value="5" />
 
-    <button id="sync-now">Sync ora</button>
+    <button id="sync-now" data-i18n="syncNow"></button>
     <div id="sync-status" class="status"></div>
   </section>
 
   <section id="first-sync-section">
-    <h2>Configurazione iniziale</h2>
-    <p>Scegli come collegare i preferiti di questo browser al server:</p>
+    <h2 data-i18n="firstSyncHeading"></h2>
+    <p data-i18n="firstSyncIntro"></p>
 
     <div id="already-synced-warning" class="warning hidden">
-      <p>Il first-sync è già stato completato su questo browser. Rieseguirlo è un'operazione manuale di ripristino: può creare doppioni (unisci/carica) o cancellare i preferiti locali (sovrascrivi).</p>
-      <label><input type="checkbox" id="already-synced-confirm" /> Capisco i rischi e voglio rieseguirlo comunque</label>
+      <p data-i18n="alreadySyncedWarning"></p>
+      <label><input type="checkbox" id="already-synced-confirm" /> <span data-i18n="alreadySyncedConfirm"></span></label>
     </div>
 
-    <label><input type="radio" name="first-sync-choice" value="merge" /> Unisci locale e server (consigliato)</label>
-    <label><input type="radio" name="first-sync-choice" value="upload-local" /> Carica il locale sul server</label>
-    <label><input type="radio" name="first-sync-choice" value="overwrite-local" /> Sovrascrivi il locale con il server</label>
+    <label><input type="radio" name="first-sync-choice" value="merge" /> <span data-i18n="choiceMerge"></span></label>
+    <label><input type="radio" name="first-sync-choice" value="upload-local" /> <span data-i18n="choiceUpload"></span></label>
+    <label><input type="radio" name="first-sync-choice" value="overwrite-local" /> <span data-i18n="choiceOverwrite"></span></label>
 
     <div id="overwrite-warning" class="warning hidden">
-      <label><input type="checkbox" id="overwrite-confirm" /> Capisco che i preferiti locali verranno sostituiti e confermo</label>
+      <label><input type="checkbox" id="overwrite-confirm" /> <span data-i18n="overwriteConfirm"></span></label>
     </div>
 
-    <button id="first-sync-proceed" disabled>Procedi</button>
+    <button id="first-sync-proceed" disabled data-i18n="proceed"></button>
     <div id="first-sync-status" class="status"></div>
   </section>
 
