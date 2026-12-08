@@ -2,11 +2,16 @@
 
 All notable changes to ACBookSync. Versions follow [semantic versioning](https://semver.org/).
 
-## Unreleased
+## Extension 1.3.0 — 2026-12-08
+
+First release for the Chrome Web Store and Firefox Add-ons. The server is unchanged (1.2.0).
 
 - The browser extension is available in English and Italian, following the browser's language.
 - Firefox: the add-on id is now `acbooksync@antcer.com`. A Firefox profile with an older test
   build must remove it and install the new one, then run the first sync again.
+- Firefox: the manifest declares that the extension transmits bookmark data (to the server you
+  configure).
+- `npm run package` builds the zip files for the stores.
 - The source code is now public under the MIT license.
 
 ## 1.2.0 — 2026-12-07
