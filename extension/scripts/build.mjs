@@ -19,7 +19,7 @@ if (target !== "chrome" && target !== "firefox") {
 const manifestFileForTarget = `manifest.${target}.json`;
 const otherManifestFile = target === "chrome" ? "manifest.firefox.json" : "manifest.chrome.json";
 const outdir = join(root, `dist-${target}`);
-const esbuildTarget = target === "chrome" ? "chrome110" : "firefox109";
+const esbuildTarget = target === "chrome" ? "chrome110" : "firefox140";
 
 function ensureDir(path) {
   if (!existsSync(path)) {
