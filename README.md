@@ -99,9 +99,9 @@ copy it before closing the dialog.
 
 ### 3. Install the extension
 
-- **Chrome / Brave**: Chrome Web Store *(coming soon)*.
-- **Firefox**: Firefox Add-ons *(coming soon)*.
-- Until then, build it yourself (see [Building from source](#building-from-source)) and load
+- **Chrome / Brave**: [Chrome Web Store](https://chromewebstore.google.com/detail/ebfaobmlndmncnmampidgphhonboeffn).
+- **Firefox**: [Firefox Add-ons](https://addons.mozilla.org/firefox/addon/acbooksync/).
+- Or build it yourself (see [Building from source](#building-from-source)) and load
   `extension/dist-chrome` with "Load unpacked" in `chrome://extensions`. In Firefox, load
   `extension/dist-firefox/manifest.json` from `about:debugging`.
 

@@ -84,9 +84,9 @@ mostrato **una volta sola**: copialo prima di chiudere la finestra.
 
 ### 3. Installa l'estensione
 
-- **Chrome / Brave**: Chrome Web Store *(in arrivo)*.
-- **Firefox**: componenti aggiuntivi di Firefox *(in arrivo)*.
-- Nel frattempo puoi compilarla da te (vedi [Compilare dai sorgenti](#compilare-dai-sorgenti))
+- **Chrome / Brave**: [Chrome Web Store](https://chromewebstore.google.com/detail/ebfaobmlndmncnmampidgphhonboeffn).
+- **Firefox**: [componenti aggiuntivi di Firefox](https://addons.mozilla.org/firefox/addon/acbooksync/).
+- Oppure puoi compilarla da te (vedi [Compilare dai sorgenti](#compilare-dai-sorgenti))
   e caricare `extension/dist-chrome` con "Carica estensione non pacchettizzata" in
   `chrome://extensions`. In Firefox, carica `extension/dist-firefox/manifest.json` da
   `about:debugging`.
